@@ -21,49 +21,50 @@ Contents
 
 ```
 skillgraph/
-  app/
-    layout.tsx                  nav + <AppProviders>
-    page.tsx                    landing: what it is + start link
-    profile/page.tsx            skills CRUD + resume extraction
-    careers/page.tsx            choose career
-    gap-analysis/page.tsx
-    assessment/[skill]/page.tsx
-    roadmap/page.tsx
-    learn/[skill]/page.tsx
-    dashboard/page.tsx
-    api/
-      skills/route.ts           GET taxonomy
-      careers/route.ts          GET careers
-      questions/[skill]/route.ts   GET questions (no answers)
-      assessment/score/route.ts    POST score
-      extract-skills/route.ts   POST AI
-      roadmap/route.ts          POST AI + deterministic order
-      explain-mistake/route.ts  POST AI (optional)
-      examples/route.ts         POST AI (optional)
-      lessons/[skill]/route.ts  GET lesson json
-  components/
-    ui/        Button, Card, FormField, ProgressBar, LoadingState, ErrorState, EmptyState, SkillBadge
-    profile/   SkillForm, SkillList, ResumeExtractor, ExtractedReview
-    careers/   CareerList
-    gap/       GapGroup
-    quiz/      QuestionView, ResultView
-    roadmap/   RoadmapStepItem
-    learn/     StepVisualizer, CodePanel, VariableTable, ArrayView, CallStackView, PredictPrompt, LanguageTabs, RealLifePanel
-  context/
-    SkillContext.tsx
-    RoadmapContext.tsx
-    AppProviders.tsx
-  data/
-    skills.json
-    careers.json
-    questions.json
-    lessons/binary-search.json  (and the rest)
-  lib/
-    types.ts  schemas.ts  storage.ts  api.ts
-    gapAnalysis.ts  scoring.ts  graph.ts  matchSkills.ts  sanitize.ts
-    aiClient.ts  prompts.ts  fallbacks.ts  cache.ts
+  src/
+    app/
+      layout.js                   nav + <AppProviders>
+      page.js                     landing: what it is + start link
+      profile/page.js             skills CRUD + resume extraction
+      careers/page.js             choose career
+      gap-analysis/page.js
+      assessment/[skill]/page.js
+      roadmap/page.js
+      learn/[skill]/page.js
+      dashboard/page.js
+      api/
+        skills/route.js           GET taxonomy
+        careers/route.js          GET careers
+        questions/[skill]/route.js   GET questions (no answers)
+        assessment/score/route.js    POST score
+        extract-skills/route.js   POST AI
+        roadmap/route.js          POST AI + deterministic order
+        explain-mistake/route.js  POST AI (optional)
+        examples/route.js         POST AI (optional)
+        lessons/[skill]/route.js  GET lesson json
+    components/
+      ui/        Button, Card, FormField, ProgressBar, LoadingState, ErrorState, EmptyState, SkillBadge
+      profile/   SkillForm, SkillList, ResumeExtractor, ExtractedReview
+      careers/   CareerList
+      gap/       GapGroup
+      quiz/      QuestionView, ResultView
+      roadmap/   RoadmapStepItem
+      learn/     StepVisualizer, CodePanel, VariableTable, ArrayView, CallStackView, PredictPrompt, LanguageTabs, RealLifePanel
+    context/
+      SkillContext.js
+      RoadmapContext.js
+      AppProviders.js
+    data/
+      skills.json
+      careers.json
+      questions.json
+      lessons/binary-search.json  (and the rest)
+    lib/
+      types.js  schemas.js  storage.js  api.js
+      gapAnalysis.js  scoring.js  graph.js  matchSkills.js  sanitize.js
+      aiClient.js  prompts.js  fallbacks.js  cache.js
   scripts/
-    validateData.ts
+    validateData.js
     tracer.py
     build_lesson.py
   tests/
@@ -72,13 +73,13 @@ skillgraph/
   .env.example
 ```
 
-`package.json` scripts: `dev`, `build`, `lint`, `test`, `typecheck` (`tsc --noEmit`), `validate-data` (`tsx scripts/validateData.ts`).
+`package.json` scripts: `dev`, `build`, `start`, `lint`, `test`, `validate-data` (`node scripts/validateData.js`).
 
 ---
 
 ## 2. Data schemas
 
-### 2.1 `data/skills.json`
+### 2.1 `src/data/skills.json`
 
 ```json
 {
@@ -104,7 +105,7 @@ Seed list (about 40; adjust, keep ids stable once chosen):
 - ai-ml: numpy-pandas, ml-basics, data-visualization, llm-apis
 - tools: git, linux-basics, testing
 
-### 2.2 `data/careers.json`
+### 2.2 `src/data/careers.json`
 
 ```json
 {
@@ -124,7 +125,7 @@ Seed list (about 40; adjust, keep ids stable once chosen):
 
 Rules: `weight` in (0, 1]. Between 12 and 20 required skills per career. Record in `DECISIONS.md` that weights are assumptions pending job-posting analysis.
 
-### 2.3 `data/questions.json`
+### 2.3 `src/data/questions.json`
 
 ```json
 {
@@ -146,62 +147,59 @@ Rules: `weight` in (0, 1]. Between 12 and 20 required skills per career. Record 
 
 Rules: 4 options, exactly one correct, `answerIndex` in range, every wrong option has a non-null `misconception`, `difficulty` in `easy|medium|hard`. Aim for at least 7 questions per quizzable skill (sample 5 per attempt, prefer a mix: 2 easy, 2 medium, 1 hard). Code in prompts goes inside the prompt string and is rendered in a `<pre>`.
 
-### 2.4 Types (`lib/types.ts`)
+### 2.4 Data Shapes and Schemas (`src/lib/types.js` & `src/lib/schemas.js`)
 
-```ts
-export type Level = "beginner" | "intermediate" | "advanced";
-export type SkillStatus = "missing" | "claimed" | "verified" | "needs-work";
+Use JSDoc `@typedef` annotations in `src/lib/types.js` for editor autocompletion and clarity, and validate every external input at runtime with Zod schemas in `src/lib/schemas.js` (API bodies, AI output, localStorage contents, JSON data files).
 
-export interface UserSkill {
-  skillId: string;
-  level: Level;
-  source: "manual" | "resume";
-  addedAt: string;            // ISO
-}
-
-export interface Attempt {
-  id: string;
-  skillId: string;
-  takenAt: string;
-  questionIds: string[];
-  correct: number;
-  total: number;
-  percent: number;            // 0..100
-  misconceptions: string[];   // from wrong answers
-}
-
-export interface RoadmapStep {
-  id: string;
-  skillId: string;
-  order: number;
-  status: "todo" | "in-progress" | "done";
-  why: string;
-  tip: string;
-  usedFallback: boolean;
-  completedAt?: string;
-}
-
-export interface ImprovementEvent {
-  skillId: string;
-  before: number;
-  after: number;
-  at: string;
-}
-
-export interface PredictResult {
-  skillId: string;
-  correct: boolean;
-  at: string;
-}
+```js
+/**
+ * @typedef {"beginner" | "intermediate" | "advanced"} Level
+ * @typedef {"missing" | "claimed" | "verified" | "needs-work"} SkillStatus
+ *
+ * @typedef {Object} UserSkill
+ * @property {string} skillId
+ * @property {Level} level
+ * @property {"manual" | "resume"} source
+ * @property {string} addedAt - ISO timestamp
+ *
+ * @typedef {Object} Attempt
+ * @property {string} id
+ * @property {string} skillId
+ * @property {string} takenAt - ISO timestamp
+ * @property {string[]} questionIds
+ * @property {number} correct
+ * @property {number} total
+ * @property {number} percent - 0..100
+ * @property {string[]} misconceptions - from wrong answers
+ *
+ * @typedef {Object} RoadmapStep
+ * @property {string} id
+ * @property {string} skillId
+ * @property {number} order
+ * @property {"todo" | "in-progress" | "done"} status
+ * @property {string} why
+ * @property {string} tip
+ * @property {boolean} usedFallback
+ * @property {string} [completedAt]
+ *
+ * @typedef {Object} ImprovementEvent
+ * @property {string} skillId
+ * @property {number} before
+ * @property {number} after
+ * @property {string} at
+ *
+ * @typedef {Object} PredictResult
+ * @property {string} skillId
+ * @property {boolean} correct
+ * @property {string} at
+ */
 ```
-
-Validate every external input with Zod schemas in `lib/schemas.ts` (API bodies, AI output, localStorage contents, JSON data files).
 
 ---
 
 ## 3. Scoring and status rules
 
-Constants in `lib/scoring.ts` (exported, tested, referenced in README):
+Constants in `src/lib/scoring.js` (exported, tested, referenced in README):
 
 ```
 PASS_PERCENT = 70
@@ -230,11 +228,11 @@ Edge cases to test: no skills, all verified, attempt with fewer than 5 questions
 
 ---
 
-## 4. Gap analysis algorithm (`lib/gapAnalysis.ts`)
+## 4. Gap analysis algorithm (`src/lib/gapAnalysis.js`)
 
 Input: career, user skills, attempts. Output per required skill:
 
-```ts
+```js
 { skillId, weight, status, score, category: "have" | "partial" | "missing" }
 ```
 
@@ -249,8 +247,8 @@ Return `{ items, readiness, counts: { have, partial, missing } }`, sorted by cat
 
 ## 5. Prerequisite graph and roadmap ordering
 
-`lib/graph.ts`:
-- `hasCycle(skills)`: DFS with colours, used by `validateData.ts`.
+`src/lib/graph.js`:
+- `hasCycle(skills)`: DFS with colours, used by `scripts/validateData.js`.
 - `expandWithPrerequisites(targetIds, skills, knownVerifiedIds)`: collect all transitive prerequisites of the target skills that are not already verified.
 - `topologicalOrder(ids, skills)`: Kahn's algorithm. Break ties by (career weight descending, then name) so output is deterministic.
 
@@ -265,13 +263,13 @@ Roadmap construction (`POST /api/roadmap`, deterministic part):
 
 ## 6. Storage and Context shapes
 
-### 6.1 `lib/storage.ts`
+### 6.1 `src/lib/storage.js`
 
-Single module that touches `localStorage`. Key prefix `skillgraph:v1:`. API: `load<T>(key, schema, fallback)`, `save(key, value)`, `remove(key)`, `clearAll()`. Always wrapped in `try/catch`. Returns the fallback on corrupt data, missing key, disabled storage, or `typeof window === "undefined"`.
+Single module that touches `localStorage`. Key prefix `skillgraph:v1:`. API: `load(key, schema, fallback)`, `save(key, value)`, `remove(key)`, `clearAll()`. Always wrapped in `try/catch`. Returns the fallback on corrupt data, missing key, disabled storage, or `typeof window === "undefined"`.
 
 ### 6.2 `SkillContext`
 
-State: `userSkills: UserSkill[]`, `careerId: string | null`, `attempts: Attempt[]`, `improvements: ImprovementEvent[]`, `hydrated: boolean`.
+State: `userSkills` (array of `UserSkill`), `careerId` (`string | null`), `attempts` (array of `Attempt`), `improvements` (array of `ImprovementEvent`), `hydrated` (`boolean`).
 
 Actions: `addSkill`, `addSkills(bulk)`, `updateSkillLevel`, `removeSkill`, `setCareer`, `recordAttempt`, `resetAll`.
 
@@ -279,7 +277,7 @@ Derived values exposed through selectors: `statusOf(skillId)`, `scoreOf(skillId)
 
 ### 6.3 `RoadmapContext`
 
-State: `steps: RoadmapStep[]`, `lessonsCompleted: string[]`, `predictResults: PredictResult[]`, `hydrated: boolean`.
+State: `steps` (array of `RoadmapStep`), `lessonsCompleted` (`string[]`), `predictResults` (array of `PredictResult`), `hydrated` (`boolean`).
 
 Actions: `setRoadmap(merge: keeps done steps)`, `updateStepStatus`, `removeStep`, `markLessonCompleted`, `recordPredict`.
 
@@ -303,7 +301,7 @@ All responses are JSON. Errors use `{ "error": { "code": string, "message": stri
 | POST `/api/examples` (optional) | `{ skillId, careerId }` | `{ examples: [{title, description}], usedFallback }` | 400 |
 | GET `/api/lessons/[skill]` | none | lesson JSON (section 9) | 404 |
 
-Client wrapper `lib/api.ts`: one function per endpoint, `AbortController` timeout of 20 s, throws `ApiError { status, code, message }`. Components catch and render `ErrorState` with a Retry button.
+Client wrapper `src/lib/api.js`: one function per endpoint, `AbortController` timeout of 20 s, throws `ApiError` (`{ status, code, message }`). Components catch and render `ErrorState` with a Retry button.
 
 Server rules: validate with Zod, never log resume text, rate-limit AI routes with a simple in-memory limiter (for example 10 requests per minute per IP, documented as best effort on serverless).
 
@@ -311,21 +309,24 @@ Server rules: validate with Zod, never log resume text, rate-limit AI routes wit
 
 ## 8. AI layer
 
-### 8.1 `lib/aiClient.ts`
+### 8.1 `src/lib/aiClient.js`
 
-```ts
-export async function generateJSON<T>(opts: {
-  system: string;
-  prompt: string;
-  schema: ZodType<T>;
-  cacheKey?: string;
-  timeoutMs?: number;     // default 15000
-}): Promise<{ data: T; usedFallback: false } | { data: null; usedFallback: true; reason: string }>
+```js
+/**
+ * @param {Object} opts
+ * @param {string} opts.system
+ * @param {string} opts.prompt
+ * @param {import("zod").ZodType} opts.schema
+ * @param {string} [opts.cacheKey]
+ * @param {number} [opts.timeoutMs=15000]
+ * @returns {Promise<{ data: any, usedFallback: false } | { data: null, usedFallback: true, reason: string }>}
+ */
+export async function generateJSON({ system, prompt, schema, cacheKey, timeoutMs = 15000 })
 ```
 
 Behavior: read `AI_PROVIDER` (`gemini` default, `openai`, `ollama`). If the key is missing, return `usedFallback: true, reason: "no-key"`. Call the provider with a JSON-only instruction. Strip code fences. `JSON.parse` in `try/catch`. `schema.safeParse`. On parse or schema failure retry once, then fall back. Cache successful results in a `Map` by hash of the input. Before implementing the provider call, **check the provider's current official docs** for the SDK or REST shape and current model names. Do not rely on memory for model identifiers. Put the model name in an env var (`GEMINI_MODEL`).
 
-### 8.2 Privacy: `lib/sanitize.ts`
+### 8.2 Privacy: `src/lib/sanitize.js`
 
 Remove before any provider call: email addresses, phone numbers (international and local formats), URLs (including LinkedIn and GitHub links), and street-address-like lines. Collapse whitespace and truncate to 8000 characters. State in the README that names cannot be reliably removed by regex and that users are told not to paste sensitive data. Show a notice above the resume textarea. Unit-test with sample resumes.
 
@@ -362,7 +363,7 @@ Do not add, remove or reorder skills. Use the exact skillId given.
 
 Expected: `{ "steps": [ { "skillId": "...", "why": "...", "tip": "..." } ] }`.
 
-Fallback templates in `lib/fallbacks.ts`: `why = "<Skill> is required for <Career> and builds on <prerequisites>."`, `tip = "Start with the visual lesson, then retake the quiz."`.
+Fallback templates in `src/lib/fallbacks.js`: `why = "<Skill> is required for <Career> and builds on <prerequisites>."`, `tip = "Start with the visual lesson, then retake the quiz."`.
 
 ### 8.5 Optional features
 
@@ -378,7 +379,7 @@ Fallback templates in `lib/fallbacks.ts`: `why = "<Skill> is required for <Caree
 Run the lesson code once, offline, and record a snapshot at every meaningful moment. The UI replays snapshots. Next and Back are `stepIndex + 1` and `stepIndex - 1`. All languages share one step list. Each language only supplies its own code and a map from named checkpoints to line numbers.
 
 ```
-Python lesson code -> tracer.py -> raw steps -> checkpoint filter -> data/lessons/<skill>.json -> React replay
+Python lesson code -> tracer.py -> raw steps -> checkpoint filter -> src/data/lessons/<skill>.json -> React replay
 ```
 
 ### 9.2 Lesson JSON schema
@@ -502,7 +503,7 @@ This drops noise such as `else:` and loop headers. The script then assembles the
 - **Optional stretch:** JavaScript real trace with a Babel plugin that inserts a recording call before each statement. Only run it on lesson code you wrote. Do not do this until all required phases are finished.
 - **Not applicable to line mapping:** Java OOP and inheritance, JS closures and event loop, C++ pointers and memory. Use analogy, real-life section, a static diagram and a link only.
 
-### 9.6 Validation (`scripts/validateData.ts`)
+### 9.6 Validation (`scripts/validateData.js`)
 
 For every lesson check:
 - every `steps[].checkpoint` exists in every language's `lineMap`

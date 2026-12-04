@@ -49,10 +49,10 @@ Create `docs/REQUIREMENTS.md` in Phase 0 containing every bullet above as a chec
 
 | Topic | Decision |
 |---|---|
-| Framework | Next.js (App Router) + TypeScript + React + Tailwind CSS |
-| Backend | Next.js Route Handlers under `app/api/*`. No FastAPI, no separate server |
-| Database | **None.** Persistence through `lib/storage.ts` wrapping `localStorage`. The wrapper is the only file that touches `localStorage`, so a DB can replace it later |
-| AI provider | Google Gemini by default (key in `GEMINI_API_KEY`). Keep `lib/aiClient.ts` provider-agnostic so OpenAI or Ollama can be swapped by env var |
+| Framework | Next.js (App Router) + JavaScript + React + Tailwind CSS |
+| Backend | Next.js Route Handlers under `src/app/api/*`. No FastAPI, no separate server |
+| Database | **None.** Persistence through `src/lib/storage.js` wrapping `localStorage`. The wrapper is the only file that touches `localStorage`, so a DB can replace it later |
+| AI provider | Google Gemini by default (key in `GEMINI_API_KEY`). Keep `src/lib/aiClient.js` provider-agnostic so OpenAI or Ollama can be swapped by env var |
 | UI | **Default Next.js and plain Tailwind only.** No design system, no component library, no animations, no custom fonts, no colour theming. Semantic HTML (`<main>`, `<nav>`, `<table>`, `<button>`, `<pre>`, `<ul>`). Layout with Flex/Grid and responsive classes only. A later phase will restyle |
 | Correctness | Gap analysis, scoring, quiz correctness, roadmap ORDER and lesson traces are deterministic code or data. The LLM never decides them |
 | LLM role | Extract skills from text (validated), write explanations and real-world examples (with fallbacks) |
@@ -76,7 +76,7 @@ If you feel tempted to add styling, animation, a database, auth, or extra featur
 7. **Ask only when blocked.** Prefer a documented assumption in `DECISIONS.md` over a question. Ask when the choice changes the architecture, the cost, or the user's submission (for example which problem statement).
 8. **No scope creep.** Anything not in section 1 goes to `FUTURE_WORK.md`.
 9. **Fail soft.** Every AI call and every fetch must have a loading state, an error state with a retry action, and (for AI) a deterministic fallback.
-10. **Explain as you build.** The student must be able to explain every file in a viva. Keep code simple, typed, and commented where the logic is not obvious. Prefer clarity over cleverness.
+10. **Explain as you build.** The student must be able to explain every file in a viva. Keep code simple, well-structured (with JSDoc comments for shapes where helpful), and commented where the logic is not obvious. Prefer clarity over cleverness.
 
 ---
 
@@ -85,11 +85,11 @@ If you feel tempted to add styling, animation, a database, auth, or extra featur
 Use these as the standards for your own output.
 
 **Next.js and React**
-- App Router: `app/` pages, nested and dynamic routes (`[skill]`), `layout.tsx` with a shared nav, `loading.tsx` and `error.tsx` where useful.
+- App Router: `src/app/` pages, nested and dynamic routes (`[skill]`), `layout.js` with a shared nav, `loading.js` and `error.js` where useful.
 - Mark components `"use client"` only when they use state, effects, context, or browser APIs. Keep the rest as server components.
-- Props are typed with interfaces and destructured in the function signature.
+- Props are destructured in the function signature (with JSDoc comments or schema checks where helpful).
 - Lists use stable `key`s (ids, never array index when items can reorder).
-- Reusable components in `components/` (Button, Card, FormField, SkillBadge, ProgressBar, LoadingState, ErrorState, EmptyState). They must be used in at least two places each, otherwise they are not "reusable".
+- Reusable components in `src/components/` (Button, Card, FormField, SkillBadge, ProgressBar, LoadingState, ErrorState, EmptyState). They must be used in at least two places each, otherwise they are not "reusable".
 
 **State and Context**
 - `SkillContext` and `RoadmapContext` created with `createContext`, a Provider component, and a custom hook (`useSkills`, `useRoadmap`) that wraps `useContext` and throws if used outside the provider.
@@ -102,13 +102,13 @@ Use these as the standards for your own output.
 - Required validations: empty, duplicate, length limits, allowed enum values, resume text minimum length.
 
 **API and data**
-- Route Handlers return typed JSON and correct status codes (200, 400, 422, 429, 500, 502).
-- Client uses a single `lib/api.ts` with `fetch` wrappers that throw typed errors. Components never call `fetch` inline.
+- Route Handlers return structured JSON and correct status codes (200, 400, 422, 429, 500, 502).
+- Client uses a single `src/lib/api.js` with `fetch` wrappers that throw structured `ApiError` errors. Components never call `fetch` inline.
 - Validate request bodies on the server. Validate AI output on the server with the same schemas (see spec). Never trust model JSON.
 
 **AI engineering**
-- Prompts live in `lib/prompts.ts`. Output is requested as JSON and parsed defensively (strip code fences, `try/catch`, schema check).
-- Constrain to taxonomy ids: the model may only return skill ids present in `data/skills.json`. Drop and log anything else.
+- Prompts live in `src/lib/prompts.js`. Output is requested as JSON and parsed defensively (strip code fences, `try/catch`, schema check).
+- Constrain to taxonomy ids: the model may only return skill ids present in `src/data/skills.json`. Drop and log anything else.
 - Keys stay on the server. The browser never sees `GEMINI_API_KEY`.
 - Add a timeout (15 s), one retry with backoff, a small in-memory cache keyed by a hash of the input, and a fallback.
 - Strip emails, phone numbers and URLs from resume text before sending it to a provider.
@@ -129,22 +129,22 @@ Use these as the standards for your own output.
 Do the phases in order. Each phase ends with: lint and build pass, feature exercised manually, `PROGRESS.md` and `REQUIREMENTS.md` updated, commit made.
 
 ### Phase 0: Project setup
-- `npx create-next-app@latest` with TypeScript, Tailwind, App Router, ESLint, `src/` optional (pick one and record it), import alias `@/*`.
-- Create folders from the structure in spec section 1. Create `.env.example` (placeholders only), confirm `.gitignore`.
+- Existing Next.js App Router project using JavaScript, Tailwind CSS, ESLint, `src/` directory, and import alias `@/*` -> `./src/*`.
+- Create folders from the structure in spec section 1 (`src/components/`, `src/context/`, `src/data/`, `src/lib/`, `scripts/`, `tests/`). Create `.env.example` (placeholders only), confirm `.gitignore` ignores `.env.local` while allowing `.env.example`.
 - Create `docs/` with the three living docs plus `FUTURE_WORK.md` and `CONTENT_REVIEW.md`.
 - Add a root `README.md` skeleton (see spec section 12).
-- **Exit:** `npm run dev` serves the default page, `docs/REQUIREMENTS.md` lists every rubric item unchecked.
+- **Exit:** `npm run dev` serves the default page, `npm run lint` and `npm run build` pass, `docs/REQUIREMENTS.md` lists every rubric item unchecked.
 
 ### Phase 1: Data and domain logic (no UI)
-- Write `data/skills.json` (about 40 skills with `id`, `name`, `category`, `aliases`, `prerequisites`), `data/careers.json` (2 or 3 careers with weighted required skills), `data/questions.json` (5 questions for each of 8 to 10 skills).
-- Write `lib/types.ts`, `lib/schemas.ts` (runtime validation, Zod recommended).
-- Write pure functions with unit tests (Vitest or Jest): `lib/gapAnalysis.ts`, `lib/scoring.ts`, `lib/graph.ts` (cycle check, topological ordering), `lib/sanitize.ts` (strip PII), `lib/matchSkills.ts` (alias and fuzzy matching).
-- Write `scripts/validateData.ts` that fails on: unknown prerequisite ids, cycles, careers referencing missing skills, weights outside 0 to 1, questions whose answer index is out of range, fewer than 5 questions for a quizzable skill, lessons referencing missing skills.
+- Write `src/data/skills.json` (about 40 skills with `id`, `name`, `category`, `aliases`, `prerequisites`), `src/data/careers.json` (2 or 3 careers with weighted required skills), `src/data/questions.json` (5 questions for each of 8 to 10 skills).
+- Write `src/lib/types.js` (JSDoc typedefs/constants) and `src/lib/schemas.js` (runtime validation, Zod recommended).
+- Write pure functions with unit tests (Vitest or Jest): `src/lib/gapAnalysis.js`, `src/lib/scoring.js`, `src/lib/graph.js` (cycle check, topological ordering), `src/lib/sanitize.js` (strip PII), `src/lib/matchSkills.js` (alias and fuzzy matching).
+- Write `scripts/validateData.js` (run with `node scripts/validateData.js`) that fails on: unknown prerequisite ids, cycles, careers referencing missing skills, weights outside 0 to 1, questions whose answer index is out of range, fewer than 5 questions for a quizzable skill, lessons referencing missing skills.
 - **Exit:** `npm run validate-data` and `npm test` pass. The tests cover each gap category, scoring edge cases, cycle detection, and PII stripping.
 
 ### Phase 2: Storage, Context, layout
-- `lib/storage.ts` (typed get/set/remove with try/catch, a schema `version` key, safe fallback on corrupt JSON).
-- `SkillContext`, `RoadmapContext`, `AppProviders`, wired into `app/layout.tsx`.
+- `src/lib/storage.js` (safe get/set/remove with try/catch, a schema `version` key, safe fallback on corrupt JSON).
+- `SkillContext`, `RoadmapContext`, `AppProviders` under `src/context/`, wired into `src/app/layout.js`.
 - Shared layout with a `<nav>` linking all routes and a visible link to each page.
 - **Exit:** state survives a page refresh, no hydration warnings in the console, corrupt localStorage does not crash the app.
 
@@ -165,10 +165,10 @@ Do the phases in order. Each phase ends with: lint and build pass, feature exerc
 - **Exit:** a score of 70 percent or higher with 5 or more questions marks the skill **verified**, a lower score marks it **needs work**, history accumulates, retaking creates a new attempt using a different question set when available.
 
 ### Phase 6: AI features
-- `lib/aiClient.ts` with a single `generateJSON(prompt, schemaName)` function, provider switch by env var, timeout, retry, cache.
-- `POST /api/extract-skills` (primary AI feature): sanitize, call model, validate against taxonomy, return `{ skills, droppedCount, usedFallback }`. Fallback: deterministic alias matching with `matchSkills.ts`.
+- `src/lib/aiClient.js` with a single `generateJSON({ system, prompt, schema, cacheKey, timeoutMs })` function, provider switch by env var, timeout, retry, cache.
+- `POST /api/extract-skills` (primary AI feature): sanitize, call model, validate against taxonomy, return `{ skills, droppedCount, usedFallback }`. Fallback: deterministic alias matching with `matchSkills.js`.
 - Resume step on `/profile`: textarea (and `.txt` upload), "Extract" button, a **review list** where the user ticks or unticks extracted skills before they are saved. Never auto-save AI output.
-- `POST /api/roadmap`: input is career id, verified, partial, and missing skill ids. **Order is computed in code** (topological order with weight priority). The AI only adds `why` and `tip` strings per step. If AI fails, use templates from `lib/fallbacks.ts`.
+- `POST /api/roadmap`: input is career id, verified, partial, and missing skill ids. **Order is computed in code** (topological order with weight priority). The AI only adds `why` and `tip` strings per step. If AI fails, use templates from `src/lib/fallbacks.js`.
 - Optional: `POST /api/explain-mistake` and `POST /api/examples` (career-specific real-world uses for a lesson).
 - **Exit:** with no API key set, every AI route still returns a usable fallback response and the UI says that a fallback was used. With a key, outputs validate against schema. Tests mock the provider.
 
@@ -178,7 +178,7 @@ Do the phases in order. Each phase ends with: lint and build pass, feature exerc
 - **Exit:** CRUD on roadmap items works, refresh persists, regenerating the roadmap does not delete completed steps.
 
 ### Phase 8: Visual lessons
-- Build the trace pipeline first (spec section 9): `scripts/tracer.py`, checkpoint mapping, output to `data/lessons/<skill>.json`, validation in `validateData.ts`.
+- Build the trace pipeline first (spec section 9): `scripts/tracer.py`, checkpoint mapping, output to `src/data/lessons/<skill>.json`, validation in `validateData.js`.
 - Five lessons: loops, arrays, bubble sort, binary search, recursion. Languages: Python (real trace), JavaScript, Java, C++ (line mapping, same checkpoints).
 - Route `/learn/[skill]`: language tabs, `CodePanel` (`<pre>` with the current line marked using a prefix like `>`), `VariableTable` (`<table>`), `ArrayView` (a flex row of bordered `<div>`s with index labels and pointer labels), `CallStackView` (an ordered list), Next/Back/Reset buttons driven by `stepIndex` in `useState`, optional auto-play via `useEffect` with `setInterval` and cleanup.
 - Predict-then-watch: playback pauses at `predict.atStep`, the student answers, then the answer is revealed. Store correct or incorrect in `RoadmapContext`.
@@ -194,7 +194,7 @@ Do the phases in order. Each phase ends with: lint and build pass, feature exerc
 - Walk through the whole flow on a clean browser profile, then on a 375 px wide viewport.
 - Test failure paths: API key missing, network offline, AI returns invalid JSON, AI returns unknown skill ids, localStorage full or disabled, empty resume text, very long resume text (truncate at a documented limit).
 - Accessibility basics: every input has a `<label>`, buttons are real buttons, headings are in order, focus is visible (browser default), errors use `role="alert"`.
-- Remove unused code, run lint, type-check (`tsc --noEmit`), tests, build.
+- Remove unused code, run lint, tests, `npm run validate-data`, build.
 - **Exit:** zero console errors on all routes, `docs/REQUIREMENTS.md` fully checked with file paths.
 
 ### Phase 11: Deployment and submission
@@ -213,7 +213,7 @@ All must be true. Report each with evidence.
 - [ ] Every rubric bullet in `REQUIREMENTS.md` has a file path and a manual check.
 - [ ] The full user flow works: add skills (manual and resume), pick career, view gap, take quiz, view roadmap, open a lesson, complete a step, see dashboard.
 - [ ] The app works with the AI key removed (fallbacks visible and labelled).
-- [ ] `npm run lint`, `tsc --noEmit`, `npm test`, `npm run validate-data`, `npm run build` all pass.
+- [ ] `npm run lint`, `npm test`, `npm run validate-data`, `npm run build` all pass.
 - [ ] No secret in the repo or its history. `.env.example` is present.
 - [ ] Context API is used for shared state and there is no prop drilling deeper than two levels.
 - [ ] All data fetches have loading and error states.
@@ -264,7 +264,7 @@ Keep it short. Do not paste whole files unless asked.
 - Do not add UI libraries, icons, fonts, animation libraries or theming.
 - Do not let the model generate quiz answers, gap results, scores, roadmap order or lesson traces at runtime.
 - Do not call an AI provider from client code.
-- Do not skip tests for the pure logic in `lib/`.
+- Do not skip tests for the pure logic in `src/lib/`.
 - Do not hand-write step traces.
 - Do not mark a phase complete without running it.
 - Do not leave TODOs without a matching entry in `PROGRESS.md`.
