@@ -1,0 +1,452 @@
+[
+  {
+    "id": "variables",
+    "name": "Variables & Scope",
+    "category": "programming-basics",
+    "aliases": ["variables", "var", "let", "const", "scope"],
+    "prerequisites": [],
+    "quizzable": true,
+    "visualLesson": false,
+    "reviewed": false
+  },
+  {
+    "id": "data-types",
+    "name": "Data Types",
+    "category": "programming-basics",
+    "aliases": ["data types", "primitives", "strings and numbers", "booleans"],
+    "prerequisites": ["variables"],
+    "quizzable": false,
+    "visualLesson": false,
+    "reviewed": false
+  },
+  {
+    "id": "conditionals",
+    "name": "Conditionals",
+    "category": "programming-basics",
+    "aliases": ["conditionals", "if else", "switch", "branching"],
+    "prerequisites": ["data-types"],
+    "quizzable": false,
+    "visualLesson": false,
+    "reviewed": false
+  },
+  {
+    "id": "loops",
+    "name": "Loops & Iteration",
+    "category": "programming-basics",
+    "aliases": ["loops", "for loop", "while loop", "iteration"],
+    "prerequisites": ["conditionals"],
+    "quizzable": true,
+    "visualLesson": true,
+    "reviewed": false
+  },
+  {
+    "id": "functions",
+    "name": "Functions",
+    "category": "programming-basics",
+    "aliases": ["functions", "methods", "parameters", "return values"],
+    "prerequisites": ["loops"],
+    "quizzable": true,
+    "visualLesson": false,
+    "reviewed": false
+  },
+  {
+    "id": "recursion",
+    "name": "Recursion",
+    "category": "programming-basics",
+    "aliases": ["recursion", "recursive functions", "base case"],
+    "prerequisites": ["functions"],
+    "quizzable": true,
+    "visualLesson": true,
+    "reviewed": false
+  },
+  {
+    "id": "oop-basics",
+    "name": "OOP Basics",
+    "category": "programming-basics",
+    "aliases": ["oop", "object oriented programming", "classes", "inheritance"],
+    "prerequisites": ["functions"],
+    "quizzable": false,
+    "visualLesson": false,
+    "reviewed": false
+  },
+  {
+    "id": "error-handling",
+    "name": "Error Handling",
+    "category": "programming-basics",
+    "aliases": ["error handling", "try catch", "exceptions"],
+    "prerequisites": ["functions"],
+    "quizzable": false,
+    "visualLesson": false,
+    "reviewed": false
+  },
+  {
+    "id": "arrays",
+    "name": "Arrays & Lists",
+    "category": "dsa",
+    "aliases": ["arrays", "lists", "dynamic arrays", "arraylist"],
+    "prerequisites": ["loops"],
+    "quizzable": true,
+    "visualLesson": true,
+    "reviewed": false
+  },
+  {
+    "id": "strings",
+    "name": "String Manipulation",
+    "category": "dsa",
+    "aliases": ["strings", "string manipulation", "substring"],
+    "prerequisites": ["arrays"],
+    "quizzable": false,
+    "visualLesson": false,
+    "reviewed": false
+  },
+  {
+    "id": "linked-lists",
+    "name": "Linked Lists",
+    "category": "dsa",
+    "aliases": ["linked list", "linked lists", "singly linked list", "doubly linked list"],
+    "prerequisites": ["arrays", "oop-basics"],
+    "quizzable": false,
+    "visualLesson": false,
+    "reviewed": false
+  },
+  {
+    "id": "stacks-queues",
+    "name": "Stacks & Queues",
+    "category": "dsa",
+    "aliases": ["stacks", "queues", "stack", "queue", "lifo", "fifo"],
+    "prerequisites": ["arrays"],
+    "quizzable": false,
+    "visualLesson": false,
+    "reviewed": false
+  },
+  {
+    "id": "hashing",
+    "name": "Hashing & Maps",
+    "category": "dsa",
+    "aliases": ["hashing", "hash map", "hashmap", "dictionary", "hash table", "set"],
+    "prerequisites": ["arrays"],
+    "quizzable": false,
+    "visualLesson": false,
+    "reviewed": false
+  },
+  {
+    "id": "sorting",
+    "name": "Sorting Algorithms",
+    "category": "dsa",
+    "aliases": ["sorting", "bubble sort", "merge sort", "quicksort"],
+    "prerequisites": ["arrays", "loops"],
+    "quizzable": true,
+    "visualLesson": true,
+    "reviewed": false
+  },
+  {
+    "id": "binary-search",
+    "name": "Binary Search",
+    "category": "dsa",
+    "aliases": ["binary search", "binary searching", "bisect"],
+    "prerequisites": ["arrays", "loops"],
+    "quizzable": true,
+    "visualLesson": true,
+    "reviewed": false
+  },
+  {
+    "id": "trees",
+    "name": "Trees & BST",
+    "category": "dsa",
+    "aliases": ["trees", "binary tree", "bst", "binary search tree"],
+    "prerequisites": ["recursion", "linked-lists"],
+    "quizzable": false,
+    "visualLesson": false,
+    "reviewed": false
+  },
+  {
+    "id": "graphs",
+    "name": "Graphs & Traversal",
+    "category": "dsa",
+    "aliases": ["graphs", "bfs", "dfs", "graph traversal", "topological sort"],
+    "prerequisites": ["trees", "stacks-queues"],
+    "quizzable": false,
+    "visualLesson": false,
+    "reviewed": false
+  },
+  {
+    "id": "complexity-analysis",
+    "name": "Complexity Analysis",
+    "category": "dsa",
+    "aliases": ["big o", "time complexity", "space complexity", "complexity analysis"],
+    "prerequisites": ["arrays", "loops"],
+    "quizzable": false,
+    "visualLesson": false,
+    "reviewed": false
+  },
+  {
+    "id": "python",
+    "name": "Python",
+    "category": "languages",
+    "aliases": ["python", "py", "python3"],
+    "prerequisites": ["functions"],
+    "quizzable": false,
+    "visualLesson": false,
+    "reviewed": false
+  },
+  {
+    "id": "java",
+    "name": "Java",
+    "category": "languages",
+    "aliases": ["java", "jdk", "jvm"],
+    "prerequisites": ["oop-basics"],
+    "quizzable": false,
+    "visualLesson": false,
+    "reviewed": false
+  },
+  {
+    "id": "javascript",
+    "name": "JavaScript",
+    "category": "languages",
+    "aliases": ["javascript", "js", "es6", "ecmascript"],
+    "prerequisites": ["functions", "arrays"],
+    "quizzable": false,
+    "visualLesson": false,
+    "reviewed": false
+  },
+  {
+    "id": "typescript",
+    "name": "TypeScript",
+    "category": "languages",
+    "aliases": ["typescript", "ts"],
+    "prerequisites": ["javascript"],
+    "quizzable": false,
+    "visualLesson": false,
+    "reviewed": false
+  },
+  {
+    "id": "cpp",
+    "name": "C++",
+    "category": "languages",
+    "aliases": ["c++", "cpp"],
+    "prerequisites": ["functions", "arrays"],
+    "quizzable": false,
+    "visualLesson": false,
+    "reviewed": false
+  },
+  {
+    "id": "html",
+    "name": "HTML",
+    "category": "web",
+    "aliases": ["html", "html5", "semantic html"],
+    "prerequisites": [],
+    "quizzable": false,
+    "visualLesson": false,
+    "reviewed": false
+  },
+  {
+    "id": "css",
+    "name": "CSS",
+    "category": "web",
+    "aliases": ["css", "css3", "flexbox", "css grid"],
+    "prerequisites": ["html"],
+    "quizzable": false,
+    "visualLesson": false,
+    "reviewed": false
+  },
+  {
+    "id": "responsive-design",
+    "name": "Responsive Design",
+    "category": "web",
+    "aliases": ["responsive design", "media queries", "mobile first"],
+    "prerequisites": ["css"],
+    "quizzable": false,
+    "visualLesson": false,
+    "reviewed": false
+  },
+  {
+    "id": "tailwind",
+    "name": "Tailwind CSS",
+    "category": "web",
+    "aliases": ["tailwind", "tailwindcss", "tailwind css"],
+    "prerequisites": ["css", "responsive-design"],
+    "quizzable": false,
+    "visualLesson": false,
+    "reviewed": false
+  },
+  {
+    "id": "react",
+    "name": "React",
+    "category": "web",
+    "aliases": ["react", "reactjs", "react.js", "hooks"],
+    "prerequisites": ["javascript", "html"],
+    "quizzable": false,
+    "visualLesson": false,
+    "reviewed": false
+  },
+  {
+    "id": "nextjs",
+    "name": "Next.js",
+    "category": "web",
+    "aliases": ["nextjs", "next.js", "next"],
+    "prerequisites": ["react"],
+    "quizzable": false,
+    "visualLesson": false,
+    "reviewed": false
+  },
+  {
+    "id": "nodejs",
+    "name": "Node.js",
+    "category": "web",
+    "aliases": ["nodejs", "node.js", "node", "express"],
+    "prerequisites": ["javascript"],
+    "quizzable": false,
+    "visualLesson": false,
+    "reviewed": false
+  },
+  {
+    "id": "rest-apis",
+    "name": "REST APIs",
+    "category": "web",
+    "aliases": ["rest", "rest api", "rest apis", "http apis", "json api"],
+    "prerequisites": ["javascript", "error-handling"],
+    "quizzable": false,
+    "visualLesson": false,
+    "reviewed": false
+  },
+  {
+    "id": "dbms-concepts",
+    "name": "DBMS Concepts",
+    "category": "database",
+    "aliases": ["dbms", "normalization", "acid", "relational database", "indexing"],
+    "prerequisites": [],
+    "quizzable": true,
+    "visualLesson": false,
+    "reviewed": false
+  },
+  {
+    "id": "sql",
+    "name": "SQL",
+    "category": "database",
+    "aliases": ["sql", "mysql", "sqlite", "structured query language"],
+    "prerequisites": ["dbms-concepts"],
+    "quizzable": true,
+    "visualLesson": false,
+    "reviewed": false
+  },
+  {
+    "id": "postgresql",
+    "name": "PostgreSQL",
+    "category": "database",
+    "aliases": ["postgres", "postgresql", "psql"],
+    "prerequisites": ["sql"],
+    "quizzable": false,
+    "visualLesson": false,
+    "reviewed": false
+  },
+  {
+    "id": "mongodb",
+    "name": "MongoDB",
+    "category": "database",
+    "aliases": ["mongodb", "mongo", "nosql"],
+    "prerequisites": ["dbms-concepts"],
+    "quizzable": false,
+    "visualLesson": false,
+    "reviewed": false
+  },
+  {
+    "id": "numpy-pandas",
+    "name": "NumPy & Pandas",
+    "category": "ai-ml",
+    "aliases": ["numpy", "pandas", "dataframes"],
+    "prerequisites": ["python", "arrays"],
+    "quizzable": false,
+    "visualLesson": false,
+    "reviewed": false
+  },
+  {
+    "id": "ml-basics",
+    "name": "Machine Learning Basics",
+    "category": "ai-ml",
+    "aliases": ["machine learning", "ml", "scikit-learn", "sklearn", "regression"],
+    "prerequisites": ["numpy-pandas"],
+    "quizzable": false,
+    "visualLesson": false,
+    "reviewed": false
+  },
+  {
+    "id": "data-visualization",
+    "name": "Data Visualization",
+    "category": "ai-ml",
+    "aliases": ["data visualization", "matplotlib", "seaborn", "plotly"],
+    "prerequisites": ["numpy-pandas"],
+    "quizzable": false,
+    "visualLesson": false,
+    "reviewed": false
+  },
+  {
+    "id": "llm-apis",
+    "name": "LLM APIs & Prompting",
+    "category": "ai-ml",
+    "aliases": ["llm", "gemini api", "openai api", "prompt engineering", "rag"],
+    "prerequisites": ["rest-apis", "python"],
+    "quizzable": false,
+    "visualLesson": false,
+    "reviewed": false
+  },
+  {
+    "id": "git",
+    "name": "Git & Version Control",
+    "category": "tools",
+    "aliases": ["git", "github", "version control"],
+    "prerequisites": [],
+    "quizzable": false,
+    "visualLesson": false,
+    "reviewed": false
+  },
+  {
+    "id": "linux-basics",
+    "name": "Linux & CLI Basics",
+    "category": "tools",
+    "aliases": ["linux", "bash", "shell", "command line", "cli"],
+    "prerequisites": [],
+    "quizzable": false,
+    "visualLesson": false,
+    "reviewed": false
+  },
+  {
+    "id": "testing",
+    "name": "Software Testing",
+    "category": "tools",
+    "aliases": ["testing", "unit testing", "vitest", "jest", "pytest"],
+    "prerequisites": ["functions"],
+    "quizzable": false,
+    "visualLesson": false,
+    "reviewed": false
+  },
+  {
+    "id": "operating-systems",
+    "name": "Operating Systems",
+    "category": "cs-fundamentals",
+    "aliases": ["operating systems", "os", "processes", "threads", "memory management"],
+    "prerequisites": ["linux-basics"],
+    "quizzable": false,
+    "visualLesson": false,
+    "reviewed": false
+  },
+  {
+    "id": "computer-networks",
+    "name": "Computer Networks",
+    "category": "cs-fundamentals",
+    "aliases": ["computer networks", "networking", "tcp/ip", "dns", "http"],
+    "prerequisites": ["linux-basics"],
+    "quizzable": false,
+    "visualLesson": false,
+    "reviewed": false
+  },
+  {
+    "id": "system-design",
+    "name": "System Design Fundamentals",
+    "category": "cs-fundamentals",
+    "aliases": ["system design", "distributed systems", "scalability", "high availability"],
+    "prerequisites": ["computer-networks", "dbms-concepts", "rest-apis"],
+    "quizzable": false,
+    "visualLesson": false,
+    "reviewed": false
+  }
+]

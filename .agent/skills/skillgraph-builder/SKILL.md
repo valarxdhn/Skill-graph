@@ -22,10 +22,22 @@ Detailed schemas, formulas, API contracts, prompts and scripts are in `reference
 3. computes a skill gap (plain code, never AI),
 4. verifies selected skills with a short quiz (claimed vs verified),
 5. generates a personalized, prerequisite-ordered roadmap (order by code, explanations by AI),
-6. teaches roadmap topics through visual step-by-step code lessons,
+6. teaches supported topics through source-grounded, dynamically generated lessons,
 7. tracks progress on a dashboard.
 
 **Central objective:** do not just tell students what to learn. Identify what they do not understand, help them improve, and measure whether they improved. Keep the loop **Diagnose -> Teach -> Practice -> Re-measure** visible in the data model (store score history per skill).
+
+## Updated long-term product vision
+
+The final product is an interactive, visual CSE learning platform for first-year through final-year students, not only a skill-gap analyzer. The educational lifecycle is **Discover -> Understand -> Visualize -> Implement -> Experiment -> Practice -> Assess -> Master**.
+
+**Current teaching architecture (authoritative):** never build the learning engine around predefined lesson or teaching-question datasets. Retrieve relevant authoritative source material, preserve attribution/freshness, and use the configured server-side AI provider to generate personalized lessons and feedback at request time. Current coverage is JavaScript through MDN only. If the provider or source is unavailable, show an explicit error/retry path; do not provide a hardcoded lesson fallback. Existing fixed assessment questions are retained only for the legacy quiz workflow. AI-generated visualization instructions must validate against schemas and are illustrative unless produced by an approved controlled interpreter; never execute arbitrary generated code.
+
+Future subject content must be structured around subjects, chapters, concepts, objectives, original explanations, visual demonstrations, code walkthroughs, practice questions, assessments, prerequisites, progress, and source references. The content must support beginner-friendly teaching without limiting advanced technical depth.
+
+Milestone 2 remains a real full-stack submission with a mandatory meaningful AI feature for resume skill extraction and personalized roadmap guidance. Existing profile, skills CRUD, career selection, gap analysis, quizzes, and roadmap requirements remain mandatory and must not be deprioritized.
+
+For future coverage expansion, prioritize first-year concepts using programming fundamentals and basic data structures, but generate their teaching content dynamically from reviewed sources. Full CSE catalogue expansion belongs to Stages A–I in the spec and must not create fake or empty subject pages.
 
 ---
 
@@ -55,8 +67,8 @@ Create `docs/REQUIREMENTS.md` in Phase 0 containing every bullet above as a chec
 | AI provider | Google Gemini by default (key in `GEMINI_API_KEY`). Keep `src/lib/aiClient.js` provider-agnostic so OpenAI or Ollama can be swapped by env var |
 | UI | **Default Next.js and plain Tailwind only.** No design system, no component library, no animations, no custom fonts, no colour theming. Semantic HTML (`<main>`, `<nav>`, `<table>`, `<button>`, `<pre>`, `<ul>`). Layout with Flex/Grid and responsive classes only. A later phase will restyle |
 | Correctness | Gap analysis, scoring, quiz correctness, roadmap ORDER and lesson traces are deterministic code or data. The LLM never decides them |
-| LLM role | Extract skills from text (validated), write explanations and real-world examples (with fallbacks) |
-| Scope | 2 or 3 careers, about 40 skills, 8 to 10 quizzable skills (5 questions each), 5 visual lessons |
+| LLM role | Extract skills and roadmap guidance with documented deterministic fallbacks; generate source-grounded lessons and feedback dynamically with no hardcoded teaching fallback |
+| Scope | Existing careers, skills, and quiz remain; dynamic teaching coverage expands only with reviewed authoritative connectors |
 
 If you feel tempted to add styling, animation, a database, auth, or extra features, stop and add it to `docs/FUTURE_WORK.md` instead.
 
@@ -71,11 +83,11 @@ If you feel tempted to add styling, animation, a database, auth, or extra featur
    - `PROGRESS.md`: per phase, status, what was built, what was verified, open issues. A new agent session must be able to resume from this file alone.
 3. **Work phase by phase** (section 6). Do not start a phase until the previous phase's exit criteria pass.
 4. **Verify, do not assume.** After each phase run `npm run lint` and `npm run build`, then run the dev server and exercise the feature in the browser or with `curl`. Report real results. Never claim something works without running it.
-5. **Never invent data silently.** Skills, career weights, questions and lesson text are content. If you generate content with your own knowledge, mark it `"reviewed": false` in the JSON and list it in `docs/CONTENT_REVIEW.md` so the user can review it.
+5. **Never invent data silently.** Preserve source attribution for dynamic teaching. Skills, career weights and the legacy quiz remain documented data; do not add static lesson or teaching-question datasets.
 6. **Small commits.** One commit per meaningful unit, message format `phase-N: what changed`. Never commit `.env*` (except `.env.example`).
 7. **Ask only when blocked.** Prefer a documented assumption in `DECISIONS.md` over a question. Ask when the choice changes the architecture, the cost, or the user's submission (for example which problem statement).
 8. **No scope creep.** Anything not in section 1 goes to `FUTURE_WORK.md`.
-9. **Fail soft.** Every AI call and every fetch must have a loading state, an error state with a retry action, and (for AI) a deterministic fallback.
+9. **Fail visibly and safely.** Every AI call and fetch needs loading/error/retry handling. Resume extraction and roadmap text may use their established deterministic fallbacks; source-grounded lesson generation must return an explicit error rather than a hardcoded answer.
 10. **Explain as you build.** The student must be able to explain every file in a viva. Keep code simple, well-structured (with JSDoc comments for shapes where helpful), and commented where the logic is not obvious. Prefer clarity over cleverness.
 
 ---
@@ -110,17 +122,17 @@ Use these as the standards for your own output.
 - Prompts live in `src/lib/prompts.js`. Output is requested as JSON and parsed defensively (strip code fences, `try/catch`, schema check).
 - Constrain to taxonomy ids: the model may only return skill ids present in `src/data/skills.json`. Drop and log anything else.
 - Keys stay on the server. The browser never sees `GEMINI_API_KEY`.
-- Add a timeout (15 s), one retry with backoff, a small in-memory cache keyed by a hash of the input, and a fallback.
+- Add a timeout, bounded cache, and explicit rate-limit/error handling. Keep existing deterministic fallbacks only for resume extraction and roadmap text; dynamic teaching must not silently substitute static content.
 - Strip emails, phone numbers and URLs from resume text before sending it to a provider.
 
 **Security and hygiene**
 - `.gitignore` includes `.env*` except `.env.example`. After creating the repo, scan history: `git log -p | grep -i "api_key"` must find nothing real.
 - Do not render AI or user text with `dangerouslySetInnerHTML`.
-- Do not execute user-submitted code anywhere. Only your own lesson code is traced, offline.
+- Do not execute user-submitted or AI-generated code anywhere. Current visualization frames are illustrative, not actual execution; a future controlled interpreter requires a separate architecture approval.
 
 **Content and pedagogy**
 - Quiz distractors represent real misconceptions, each tagged with the misconception it tests (see spec).
-- Visual lessons are generated from real traces (never hand-typed state), include `lineNotes`, a predict-then-watch question, and real-world use cases.
+- Dynamic lessons and teaching questions are generated from retrieved source material. Do not use the historical static-trace recipe below as the teaching engine; actual traces require a controlled interpreter and must not be fabricated.
 
 ---
 
@@ -234,7 +246,7 @@ All must be true. Report each with evidence.
 | LLM hallucination | Taxonomy-constrained, schema-validated output, user review step, fallbacks |
 | LLM judging correctness | Forbidden. Tests and data decide correctness |
 | Learner cheating with an external AI | Document as a limitation. Position the tool as low-stakes self-assessment |
-| "Job ready" overclaim | Use "technical readiness for <career>" and state limits in the README |
+| "Job ready" or career-ready overclaim | Use "Coverage of Required Skills Verified" and show underlying counts; state limits in the README |
 | Career weights are invented | Mark them as assumptions in `DECISIONS.md`. Future work: derive them from job postings |
 | Prerequisite graph correctness | Validate acyclic in code, list as needing faculty or senior review in `CONTENT_REVIEW.md` |
 | No control group, so no causal claim | State plainly in the README that improvement events show association only |

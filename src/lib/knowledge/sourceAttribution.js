@@ -1,0 +1,31 @@
+export function buildAttributedSource({
+  sourceName,
+  sourceCategory = "official-docs",
+  title,
+  url,
+  excerpt,
+  retrievedAt,
+  contentHash,
+  relevanceScore,
+  reliability = "official",
+  reliabilityScore = 0.95,
+  freshness = "fresh",
+  attribution,
+  license,
+}) {
+  return {
+    sourceName,
+    sourceCategory,
+    title,
+    url,
+    excerpt,
+    retrievedAt,
+    contentHash,
+    relevanceScore,
+    reliability,
+    reliabilityScore,
+    freshness,
+    attribution,
+    license,
+  };
+}

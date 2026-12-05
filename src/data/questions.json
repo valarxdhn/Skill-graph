@@ -1,0 +1,812 @@
+[
+  {
+    "id": "variables-q1",
+    "skill": "variables",
+    "difficulty": "easy",
+    "prompt": "In JavaScript, what happens when you try to reassign a variable declared with `const`?\n\nconst maxUsers = 10;\nmaxUsers = 20;",
+    "options": [
+      { "text": "It throws a TypeError at runtime", "misconception": null },
+      { "text": "It silently ignores the second assignment", "misconception": "Assumes const fails silently instead of throwing" },
+      { "text": "maxUsers becomes 20", "misconception": "Treats const identically to let" },
+      { "text": "maxUsers becomes undefined", "misconception": "Confuses reassignment error with variable reset" }
+    ],
+    "answerIndex": 0,
+    "explanation": "In JavaScript, `const` prevents reassigning the binding and throws a `TypeError` if you try.",
+    "reviewed": false
+  },
+  {
+    "id": "variables-q2",
+    "skill": "variables",
+    "difficulty": "easy",
+    "prompt": "What does this Python snippet print?\n\nx = 5\ny = x\nx = 12\nprint(y)",
+    "options": [
+      { "text": "5", "misconception": null },
+      { "text": "12", "misconception": "Assumes y stays linked to x like a spreadsheet formula" },
+      { "text": "0", "misconception": "Confuses variable copy with default initialization" },
+      { "text": "NameError", "misconception": "Thinks reassigning x invalidates y" }
+    ],
+    "answerIndex": 0,
+    "explanation": "`y = x` binds `y` to the integer `5`. Rebinding `x` to `12` does not change `y`.",
+    "reviewed": false
+  },
+  {
+    "id": "variables-q3",
+    "skill": "variables",
+    "difficulty": "medium",
+    "prompt": "What does this JavaScript code print?\n\nlet count = 1;\nif (true) {\n  let count = 2;\n}\nconsole.log(count);",
+    "options": [
+      { "text": "1", "misconception": null },
+      { "text": "2", "misconception": "Treats let as function-scoped or global instead of block-scoped" },
+      { "text": "undefined", "misconception": "Assumes inner block shadows and clears outer variable" },
+      { "text": "SyntaxError", "misconception": "Thinks shadowing a let variable in an inner block is illegal" }
+    ],
+    "answerIndex": 0,
+    "explanation": "`let` is block-scoped, so the inner `count` only exists inside the `if` block and does not overwrite the outer `count`.",
+    "reviewed": false
+  },
+  {
+    "id": "variables-q4",
+    "skill": "variables",
+    "difficulty": "medium",
+    "prompt": "What is the output of this Python code?\n\ntotal = 10\ndef add_five():\n    total = 5\nadd_five()\nprint(total)",
+    "options": [
+      { "text": "10", "misconception": null },
+      { "text": "5", "misconception": "Assumes assigning inside a function modifies the global variable without `global`" },
+      { "text": "15", "misconception": "Confuses `=` assignment with `+=` accumulation" },
+      { "text": "UnboundLocalError", "misconception": "Confuses assigning a new local variable with reading before assignment" }
+    ],
+    "answerIndex": 0,
+    "explanation": "Assigning `total = 5` inside `add_five` creates a local variable; the outer `total` remains `10`.",
+    "reviewed": false
+  },
+  {
+    "id": "variables-q5",
+    "skill": "variables",
+    "difficulty": "medium",
+    "prompt": "In JavaScript, what does this code output?\n\nconst user = { name: \"Ava\" };\nuser.name = \"Mia\";\nconsole.log(user.name);",
+    "options": [
+      { "text": "\"Mia\"", "misconception": null },
+      { "text": "TypeError: Assignment to constant variable", "misconception": "Confuses const binding immutability with deep object freezing" },
+      { "text": "\"Ava\"", "misconception": "Assumes properties on a const object cannot be mutated" },
+      { "text": "undefined", "misconception": "Assumes mutating a const object clears the property" }
+    ],
+    "answerIndex": 0,
+    "explanation": "`const` prevents reassigning `user`, not mutating properties inside the object it points to.",
+    "reviewed": false
+  },
+  {
+    "id": "variables-q6",
+    "skill": "variables",
+    "difficulty": "hard",
+    "prompt": "What does this JavaScript snippet log?\n\nconsole.log(typeof score);\nlet score = 42;",
+    "options": [
+      { "text": "ReferenceError (Temporal Dead Zone)", "misconception": null },
+      { "text": "\"undefined\"", "misconception": "Assumes let behaves like var and initializes to undefined before declaration" },
+      { "text": "\"number\"", "misconception": "Assumes declarations are evaluated with values before execution" },
+      { "text": "null", "misconception": "Confuses uninitialized binding with null" }
+    ],
+    "answerIndex": 0,
+    "explanation": "Variables declared with `let` are in the Temporal Dead Zone until their declaration is reached, so accessing `score` early throws a `ReferenceError`.",
+    "reviewed": false
+  },
+  {
+    "id": "loops-q1",
+    "skill": "loops",
+    "difficulty": "easy",
+    "prompt": "How many times does this Python loop print?\n\nfor i in range(1, 4):\n    print(i)",
+    "options": [
+      { "text": "3 times", "misconception": null },
+      { "text": "4 times", "misconception": "Treats the range end as inclusive" },
+      { "text": "1 time", "misconception": "Thinks the loop stops after the first print" },
+      { "text": "0 times", "misconception": "Thinks range(1, 4) is empty" }
+    ],
+    "answerIndex": 0,
+    "explanation": "`range(1, 4)` yields `1, 2, 3`, so the body runs 3 times.",
+    "reviewed": false
+  },
+  {
+    "id": "loops-q2",
+    "skill": "loops",
+    "difficulty": "easy",
+    "prompt": "What is the final value of `sum` in JavaScript?\n\nlet sum = 0;\nfor (let i = 0; i < 4; i++) {\n  sum += i;\n}",
+    "options": [
+      { "text": "6", "misconception": null },
+      { "text": "10", "misconception": "Includes i = 4 (off-by-one on `< 4`)" },
+      { "text": "4", "misconception": "Counts loop iterations instead of summing i" },
+      { "text": "3", "misconception": "Uses the final value of i rather than the accumulated sum" }
+    ],
+    "answerIndex": 0,
+    "explanation": "`i` takes values `0, 1, 2, 3`, and `0 + 1 + 2 + 3 = 6`.",
+    "reviewed": false
+  },
+  {
+    "id": "loops-q3",
+    "skill": "loops",
+    "difficulty": "medium",
+    "prompt": "What does this Python loop print?\n\nfor i in range(5):\n    if i == 2:\n        continue\n    if i == 4:\n        break\n    print(i, end=\" \")",
+    "options": [
+      { "text": "0 1 3 ", "misconception": null },
+      { "text": "0 1 2 3 ", "misconception": "Ignores the effect of continue when i == 2" },
+      { "text": "0 1 ", "misconception": "Confuses continue with break" },
+      { "text": "0 1 3 4 ", "misconception": "Thinks break runs after printing 4" }
+    ],
+    "answerIndex": 0,
+    "explanation": "`continue` skips printing `2`, and `break` exits the loop when `i == 4` before printing.",
+    "reviewed": false
+  },
+  {
+    "id": "loops-q4",
+    "skill": "loops",
+    "difficulty": "medium",
+    "prompt": "How many times does `\"hi\"` print in this JavaScript nested loop?\n\nfor (let i = 0; i < 3; i++) {\n  for (let j = 0; j < 2; j++) {\n    console.log(\"hi\");\n  }\n}",
+    "options": [
+      { "text": "6 times", "misconception": null },
+      { "text": "5 times", "misconception": "Adds loop counts (3 + 2) instead of multiplying (3 * 2)" },
+      { "text": "3 times", "misconception": "Assumes inner loop only runs once" },
+      { "text": "2 times", "misconception": "Only counts inner loop iterations" }
+    ],
+    "answerIndex": 0,
+    "explanation": "For each of the 3 outer iterations, the inner loop runs 2 times, giving `3 * 2 = 6` prints.",
+    "reviewed": false
+  },
+  {
+    "id": "loops-q5",
+    "skill": "loops",
+    "difficulty": "medium",
+    "prompt": "Why does this Python `while` loop never terminate?\n\nn = 5\nwhile n > 0:\n    print(n)",
+    "options": [
+      { "text": "n is never updated inside the loop", "misconception": null },
+      { "text": "while loops cannot compare with 0", "misconception": "Assumes comparison with 0 is invalid syntax" },
+      { "text": "print(n) resets n back to 5", "misconception": "Thinks print mutates its argument" },
+      { "text": "Python requires a break statement in every while loop", "misconception": "Confuses condition termination with explicit break" }
+    ],
+    "answerIndex": 0,
+    "explanation": "Because `n` stays `5`, the condition `n > 0` remains true forever.",
+    "reviewed": false
+  },
+  {
+    "id": "loops-q6",
+    "skill": "loops",
+    "difficulty": "hard",
+    "prompt": "What is the risk of mutating a Python list while iterating over it directly?\n\nnums = [1, 2, 3, 4]\nfor x in nums:\n    if x % 2 == 0:\n        nums.remove(x)",
+    "options": [
+      { "text": "Elements shift left, so adjacent items can be skipped", "misconception": null },
+      { "text": "Python always throws a RuntimeError on list.remove", "misconception": "Confuses dict/set iteration error with list index shifting" },
+      { "text": "It removes all elements from the list", "misconception": "Assumes remove clears the list" },
+      { "text": "It creates an infinite loop", "misconception": "Assumes removing elements increases list length" }
+    ],
+    "answerIndex": 0,
+    "explanation": "Removing an element shifts later elements to smaller indices while the iterator advances, which can skip elements.",
+    "reviewed": false
+  },
+  {
+    "id": "functions-q1",
+    "skill": "functions",
+    "difficulty": "easy",
+    "prompt": "What does this Python function return when called as `double(4)`?\n\ndef double(n):\n    result = n * 2",
+    "options": [
+      { "text": "None", "misconception": null },
+      { "text": "8", "misconception": "Assumes the last assigned variable is returned automatically" },
+      { "text": "4", "misconception": "Assumes the parameter is returned by default" },
+      { "text": "SyntaxError", "misconception": "Thinks a function without return is invalid" }
+    ],
+    "answerIndex": 0,
+    "explanation": "Without a `return` statement, a Python function returns `None`.",
+    "reviewed": false
+  },
+  {
+    "id": "functions-q2",
+    "skill": "functions",
+    "difficulty": "easy",
+    "prompt": "What does this JavaScript function return for `greet()`?\n\nfunction greet(name = \"Guest\") {\n  return `Hi, ${name}`;\n}",
+    "options": [
+      { "text": "\"Hi, Guest\"", "misconception": null },
+      { "text": "\"Hi, undefined\"", "misconception": "Ignores default parameter value when argument is omitted" },
+      { "text": "TypeError", "misconception": "Thinks omitting an argument with a default throws an error" },
+      { "text": "\"Hi, \"", "misconception": "Assumes missing parameter defaults to empty string" }
+    ],
+    "answerIndex": 0,
+    "explanation": "When no argument (or `undefined`) is passed, the default parameter `name = \"Guest\"` is used.",
+    "reviewed": false
+  },
+  {
+    "id": "functions-q3",
+    "skill": "functions",
+    "difficulty": "medium",
+    "prompt": "What does this JavaScript function return for `check(10)`?\n\nfunction check(n) {\n  if (n > 5) return \"big\";\n  return \"small\";\n}",
+    "options": [
+      { "text": "\"big\"", "misconception": null },
+      { "text": "\"small\"", "misconception": "Thinks execution continues to the second return" },
+      { "text": "[\"big\", \"small\"]", "misconception": "Thinks multiple return statements collect values" },
+      { "text": "undefined", "misconception": "Thinks early return without else is invalid" }
+    ],
+    "answerIndex": 0,
+    "explanation": "A `return` statement immediately exits the function, so `\"small\"` is never reached when `n > 5`.",
+    "reviewed": false
+  },
+  {
+    "id": "functions-q4",
+    "skill": "functions",
+    "difficulty": "medium",
+    "prompt": "Which statement best describes a pure function?",
+    "options": [
+      { "text": "Same inputs always give the same output, with no side effects", "misconception": null },
+      { "text": "A function that takes no parameters", "misconception": "Confuses zero-argument functions with purity" },
+      { "text": "A function that mutates global state for speed", "misconception": "Confuses side effects with pure behavior" },
+      { "text": "Any arrow function in JavaScript", "misconception": "Confuses arrow syntax with function purity" }
+    ],
+    "answerIndex": 0,
+    "explanation": "Pure functions are deterministic for identical inputs and do not mutate external state or perform I/O.",
+    "reviewed": false
+  },
+  {
+    "id": "functions-q5",
+    "skill": "functions",
+    "difficulty": "medium",
+    "prompt": "What does `console.log(applyTwice(x => x + 3, 2))` print in JavaScript?\n\nfunction applyTwice(fn, val) {\n  return fn(fn(val));\n}",
+    "options": [
+      { "text": "8", "misconception": null },
+      { "text": "5", "misconception": "Applies fn only once instead of twice" },
+      { "text": "10", "misconception": "Multiplies the result by 2 instead of composing fn" },
+      { "text": "4", "misconception": "Passes val twice without applying + 3" }
+    ],
+    "answerIndex": 0,
+    "explanation": "`fn(2)` returns `5`, and `fn(5)` returns `8`.",
+    "reviewed": false
+  },
+  {
+    "id": "functions-q6",
+    "skill": "functions",
+    "difficulty": "hard",
+    "prompt": "What is the pitfall in this Python function?\n\ndef add_item(item, bucket=[]):\n    bucket.append(item)\n    return bucket",
+    "options": [
+      { "text": "The default list is shared across calls", "misconception": null },
+      { "text": "Default arguments cannot be lists in Python", "misconception": "Assumes mutable defaults are a syntax error" },
+      { "text": "append returns None so the function returns None", "misconception": "Confuses returning bucket.append(item) with returning bucket" },
+      { "text": "bucket is reset to empty on every call", "misconception": "Assumes default expressions are re-evaluated per call" }
+    ],
+    "answerIndex": 0,
+    "explanation": "In Python, default argument objects are created once at function definition time, so mutating `bucket` persists across calls.",
+    "reviewed": false
+  },
+  {
+    "id": "recursion-q1",
+    "skill": "recursion",
+    "difficulty": "easy",
+    "prompt": "What happens if a recursive function has no base case?",
+    "options": [
+      { "text": "It recurses until a stack overflow / maximum recursion error", "misconception": null },
+      { "text": "It automatically stops after 10 calls", "misconception": "Assumes runtime caps recursion silently at a small number" },
+      { "text": "It returns 0 on the first call", "misconception": "Assumes missing base case defaults to 0" },
+      { "text": "It runs like a normal loop and exits cleanly", "misconception": "Forgets that each call adds a frame to the call stack" }
+    ],
+    "answerIndex": 0,
+    "explanation": "Without a base case, the function keeps calling itself until the call stack is exhausted.",
+    "reviewed": false
+  },
+  {
+    "id": "recursion-q2",
+    "skill": "recursion",
+    "difficulty": "easy",
+    "prompt": "What does `fact(4)` return in Python?\n\ndef fact(n):\n    if n <= 1:\n        return 1\n    return n * fact(n - 1)",
+    "options": [
+      { "text": "24", "misconception": null },
+      { "text": "10", "misconception": "Adds n instead of multiplying" },
+      { "text": "6", "misconception": "Stops one step early (computes fact(3))" },
+      { "text": "12", "misconception": "Miscalculates 4 * 3 * 2 * 1" }
+    ],
+    "answerIndex": 0,
+    "explanation": "`fact(4) = 4 * 3 * 2 * 1 = 24`.",
+    "reviewed": false
+  },
+  {
+    "id": "recursion-q3",
+    "skill": "recursion",
+    "difficulty": "medium",
+    "prompt": "What does `countDown(3)` print in JavaScript?\n\nfunction countDown(n) {\n  if (n === 0) return;\n  countDown(n - 1);\n  console.log(n);\n}",
+    "options": [
+      { "text": "1, 2, 3", "misconception": null },
+      { "text": "3, 2, 1", "misconception": "Assumes console.log runs before the recursive call" },
+      { "text": "0, 1, 2, 3", "misconception": "Thinks base case also logs 0" },
+      { "text": "3", "misconception": "Assumes only the top frame prints" }
+    ],
+    "answerIndex": 0,
+    "explanation": "Because `console.log(n)` is after the recursive call, frames print while unwinding from `n = 1` up to `n = 3`.",
+    "reviewed": false
+  },
+  {
+    "id": "recursion-q4",
+    "skill": "recursion",
+    "difficulty": "medium",
+    "prompt": "For `sumTo(3)` in Python, how many call frames for `sumTo` are on the stack at peak depth?\n\ndef sumTo(n):\n    if n == 0:\n        return 0\n    return n + sumTo(n - 1)",
+    "options": [
+      { "text": "4 frames (n = 3, 2, 1, 0)", "misconception": null },
+      { "text": "3 frames (n = 3, 2, 1)", "misconception": "Forgets the base case frame n = 0" },
+      { "text": "1 frame (reused)", "misconception": "Assumes recursion reuses a single stack frame" },
+      { "text": "2 frames", "misconception": "Underestimates stack growth" }
+    ],
+    "answerIndex": 0,
+    "explanation": "Each call waits for the inner call to return, so frames for `3, 2, 1, 0` are all active at peak depth.",
+    "reviewed": false
+  },
+  {
+    "id": "recursion-q5",
+    "skill": "recursion",
+    "difficulty": "medium",
+    "prompt": "What is the base case in naive Fibonacci `fib(n)`?\n\nfunction fib(n) {\n  if (n <= 1) return n;\n  return fib(n - 1) + fib(n - 2);\n}",
+    "options": [
+      { "text": "n <= 1 returning n", "misconception": null },
+      { "text": "fib(n - 1) + fib(n - 2)", "misconception": "Confuses the recursive step with the base case" },
+      { "text": "n === 2 returning 2", "misconception": "Misidentifies the stopping condition" },
+      { "text": "There is no base case", "misconception": "Misses the if (n <= 1) guard" }
+    ],
+    "answerIndex": 0,
+    "explanation": "`if (n <= 1) return n;` stops the recursion at `fib(1) = 1` and `fib(0) = 0`.",
+    "reviewed": false
+  },
+  {
+    "id": "recursion-q6",
+    "skill": "recursion",
+    "difficulty": "hard",
+    "prompt": "Why is naive recursive `fib(40)` much slower than an iterative loop?",
+    "options": [
+      { "text": "It recomputes the same subproblems exponentially many times", "misconception": null },
+      { "text": "Function calls are always O(n^2) in JavaScript", "misconception": "Misattributes exponential blowup to call overhead" },
+      { "text": "Recursion cannot use CPU registers", "misconception": "Attributes algorithmic complexity to hardware details" },
+      { "text": "The base case runs after the recursive calls", "misconception": "Misunderstands base case evaluation order" }
+    ],
+    "answerIndex": 0,
+    "explanation": "Without memoization, `fib(n)` branches into two calls per step and repeatedly recalculates the same values (`O(2^n)`).",
+    "reviewed": false
+  },
+  {
+    "id": "arrays-q1",
+    "skill": "arrays",
+    "difficulty": "easy",
+    "prompt": "What is the index of the last element in an array of length 5?",
+    "options": [
+      { "text": "4", "misconception": null },
+      { "text": "5", "misconception": "Assumes 1-based indexing (off-by-one)" },
+      { "text": "0", "misconception": "Confuses first index with last index" },
+      { "text": "-1 is always the only way to access it in JS", "misconception": "Confuses Python negative indexing with standard 0-based index" }
+    ],
+    "answerIndex": 0,
+    "explanation": "Zero-based indexing means an array of length `5` has valid indices `0, 1, 2, 3, 4`.",
+    "reviewed": false
+  },
+  {
+    "id": "arrays-q2",
+    "skill": "arrays",
+    "difficulty": "easy",
+    "prompt": "What does `nums[1]` evaluate to in JavaScript?\n\nconst nums = [10, 20, 30, 40];",
+    "options": [
+      { "text": "20", "misconception": null },
+      { "text": "10", "misconception": "Assumes index 1 is the first element" },
+      { "text": "30", "misconception": "Off-by-one forward" },
+      { "text": "undefined", "misconception": "Thinks numbers cannot be indexed with brackets" }
+    ],
+    "answerIndex": 0,
+    "explanation": "Index `0` is `10`, so index `1` is `20`.",
+    "reviewed": false
+  },
+  {
+    "id": "arrays-q3",
+    "skill": "arrays",
+    "difficulty": "medium",
+    "prompt": "What is the time complexity of reading `arr[i]` by index in a standard array?",
+    "options": [
+      { "text": "O(1)", "misconception": null },
+      { "text": "O(n)", "misconception": "Confuses array random access with linked-list traversal" },
+      { "text": "O(log n)", "misconception": "Confuses direct indexing with binary search" },
+      { "text": "O(n^2)", "misconception": "Overestimates single-element lookup cost" }
+    ],
+    "answerIndex": 0,
+    "explanation": "Arrays store elements contiguously in memory, so any index can be computed and read in constant `O(1)` time.",
+    "reviewed": false
+  },
+  {
+    "id": "arrays-q4",
+    "skill": "arrays",
+    "difficulty": "medium",
+    "prompt": "In JavaScript, what does `arr.map(x => x * 2)` do to the original array `arr`?",
+    "options": [
+      { "text": "It leaves arr unchanged and returns a new array", "misconception": null },
+      { "text": "It mutates arr in place", "misconception": "Assumes map modifies the original array like sort" },
+      { "text": "It deletes elements that are not doubled", "misconception": "Confuses map with filter" },
+      { "text": "It returns undefined", "misconception": "Confuses map with forEach" }
+    ],
+    "answerIndex": 0,
+    "explanation": "`Array.prototype.map` creates and returns a new transformed array without mutating the original.",
+    "reviewed": false
+  },
+  {
+    "id": "arrays-q5",
+    "skill": "arrays",
+    "difficulty": "medium",
+    "prompt": "What does `a` contain after this Python snippet?\n\na = [1, 2, 3]\nb = a\nb.append(4)",
+    "options": [
+      { "text": "[1, 2, 3, 4]", "misconception": null },
+      { "text": "[1, 2, 3]", "misconception": "Assumes b = a creates a shallow copy of the list" },
+      { "text": "[4]", "misconception": "Assumes append replaces existing elements" },
+      { "text": "TypeError", "misconception": "Thinks lists cannot be aliased" }
+    ],
+    "answerIndex": 0,
+    "explanation": "`b = a` copies the reference to the same list object, so appending via `b` also mutates `a`.",
+    "reviewed": false
+  },
+  {
+    "id": "arrays-q6",
+    "skill": "arrays",
+    "difficulty": "hard",
+    "prompt": "Why is inserting at index `0` of an array `O(n)` while appending at the end is amortized `O(1)`?",
+    "options": [
+      { "text": "All existing elements must shift one position right", "misconception": null },
+      { "text": "Index 0 is read-only in memory", "misconception": "Thinks index 0 has special hardware protection" },
+      { "text": "Appending at the end never allocates memory", "misconception": "Misses amortized resizing vs shifting" },
+      { "text": "Arrays must be sorted after every insert at index 0", "misconception": "Confuses array insertion with priority queue heapify" }
+    ],
+    "answerIndex": 0,
+    "explanation": "Inserting at the front requires shifting all `n` elements right by one slot to keep contiguous indexing.",
+    "reviewed": false
+  },
+  {
+    "id": "sorting-q1",
+    "skill": "sorting",
+    "difficulty": "easy",
+    "prompt": "What is the worst-case time complexity of Bubble Sort on an array of `n` elements?",
+    "options": [
+      { "text": "O(n^2)", "misconception": null },
+      { "text": "O(n log n)", "misconception": "Confuses Bubble Sort with Merge Sort" },
+      { "text": "O(n)", "misconception": "Confuses best-case already-sorted input with worst-case" },
+      { "text": "O(log n)", "misconception": "Confuses sorting with binary search" }
+    ],
+    "answerIndex": 0,
+    "explanation": "Bubble Sort uses nested loops comparing adjacent pairs, taking `O(n^2)` comparisons in the worst case.",
+    "reviewed": false
+  },
+  {
+    "id": "sorting-q2",
+    "skill": "sorting",
+    "difficulty": "easy",
+    "prompt": "After the first full pass of Bubble Sort (ascending) on `[5, 1, 4, 2]`, which element is guaranteed to be in its final position?",
+    "options": [
+      { "text": "5 at the last index", "misconception": null },
+      { "text": "1 at index 0", "misconception": "Confuses Bubble Sort with Selection Sort placing the minimum first" },
+      { "text": "2 at index 1", "misconception": "Assumes middle elements settle first" },
+      { "text": "All elements are sorted after one pass", "misconception": "Assumes one pass completes the entire sort" }
+    ],
+    "answerIndex": 0,
+    "explanation": "During the first pass, the largest element (`5`) bubbles all the way to the end.",
+    "reviewed": false
+  },
+  {
+    "id": "sorting-q3",
+    "skill": "sorting",
+    "difficulty": "medium",
+    "prompt": "What does it mean for a sorting algorithm to be *stable*?",
+    "options": [
+      { "text": "Equal elements keep their original relative order", "misconception": null },
+      { "text": "It never crashes on empty arrays", "misconception": "Confuses edge-case safety with sort stability" },
+      { "text": "It always runs in O(n log n) time", "misconception": "Confuses worst-case complexity with stability" },
+      { "text": "It sorts in place without extra memory", "misconception": "Confuses in-place sorting with stability" }
+    ],
+    "answerIndex": 0,
+    "explanation": "A stable sort preserves the relative order of items that have equal sort keys.",
+    "reviewed": false
+  },
+  {
+    "id": "sorting-q4",
+    "skill": "sorting",
+    "difficulty": "medium",
+    "prompt": "What happens if you call `[10, 2, 1].sort()` in JavaScript without a comparator function?",
+    "options": [
+      { "text": "[1, 10, 2] because elements are compared as strings", "misconception": null },
+      { "text": "[1, 2, 10] numerically", "misconception": "Assumes JS Array.sort sorts numbers numerically by default" },
+      { "text": "[10, 2, 1] unchanged", "misconception": "Assumes sort does nothing without a callback" },
+      { "text": "TypeError", "misconception": "Assumes comparator is required" }
+    ],
+    "answerIndex": 0,
+    "explanation": "By default, `Array.prototype.sort()` converts elements to strings and sorts lexicographically (`\"1\" < \"10\" < \"2\"`).",
+    "reviewed": false
+  },
+  {
+    "id": "sorting-q5",
+    "skill": "sorting",
+    "difficulty": "medium",
+    "prompt": "Which sorting algorithm guarantees `O(n log n)` worst-case time complexity?",
+    "options": [
+      { "text": "Merge Sort", "misconception": null },
+      { "text": "Bubble Sort", "misconception": "Assumes Bubble Sort is O(n log n)" },
+      { "text": "Insertion Sort", "misconception": "Confuses Insertion Sort best case with worst case" },
+      { "text": "Selection Sort", "misconception": "Assumes Selection Sort is O(n log n)" }
+    ],
+    "answerIndex": 0,
+    "explanation": "Merge Sort always splits the array in half and merges in linear time, guaranteeing `O(n log n)` even in the worst case.",
+    "reviewed": false
+  },
+  {
+    "id": "sorting-q6",
+    "skill": "sorting",
+    "difficulty": "hard",
+    "prompt": "Why does an optimized Bubble Sort exit early if a full pass makes zero swaps?",
+    "options": [
+      { "text": "No swaps means every adjacent pair is already in order", "misconception": null },
+      { "text": "Zero swaps means the array contains duplicates", "misconception": "Confuses equal adjacent items with sortedness" },
+      { "text": "It skips only the first element and continues", "misconception": "Misunderstands early termination condition" },
+      { "text": "It prevents an infinite loop when n = 2", "misconception": "Assumes outer loop lacks a bound" }
+    ],
+    "answerIndex": 0,
+    "explanation": "If no adjacent elements needed swapping during a pass, the entire array is already sorted.",
+    "reviewed": false
+  },
+  {
+    "id": "binary-search-q1",
+    "skill": "binary-search",
+    "difficulty": "easy",
+    "prompt": "What is a mandatory precondition for Binary Search to work correctly?",
+    "options": [
+      { "text": "The array must be sorted", "misconception": null },
+      { "text": "The array must have an even length", "misconception": "Thinks mid calculation fails on odd lengths" },
+      { "text": "The array must contain only positive numbers", "misconception": "Confuses negative values with invalid keys" },
+      { "text": "The target must be present in the array", "misconception": "Assumes binary search cannot report not-found" }
+    ],
+    "answerIndex": 0,
+    "explanation": "Binary search discards half the search space based on ordering, which only works if the array is sorted.",
+    "reviewed": false
+  },
+  {
+    "id": "binary-search-q2",
+    "skill": "binary-search",
+    "difficulty": "easy",
+    "prompt": "What is the time complexity of Binary Search on a sorted array of `n` items?",
+    "options": [
+      { "text": "O(log n)", "misconception": null },
+      { "text": "O(n)", "misconception": "Confuses binary search with linear scan" },
+      { "text": "O(1)", "misconception": "Confuses binary search with hash table lookup" },
+      { "text": "O(n log n)", "misconception": "Confuses search complexity with sorting complexity" }
+    ],
+    "answerIndex": 0,
+    "explanation": "Each comparison cuts the remaining search interval in half, giving `O(log n)` steps.",
+    "reviewed": false
+  },
+  {
+    "id": "binary-search-q3",
+    "skill": "binary-search",
+    "difficulty": "medium",
+    "prompt": "In `arr = [2, 5, 8, 12, 16, 23, 38]`, with `low = 0` and `high = 6`, what is `mid = Math.floor((low + high) / 2)` and `arr[mid]`?",
+    "options": [
+      { "text": "mid = 3, arr[mid] = 12", "misconception": null },
+      { "text": "mid = 4, arr[mid] = 16", "misconception": "Rounds up instead of flooring" },
+      { "text": "mid = 3, arr[mid] = 8", "misconception": "Uses 1-based indexing on arr" },
+      { "text": "mid = 2, arr[mid] = 8", "misconception": "Miscalculates (0 + 6) / 2" }
+    ],
+    "answerIndex": 0,
+    "explanation": "`Math.floor((0 + 6) / 2) = 3`, and the element at index `3` is `12`.",
+    "reviewed": false
+  },
+  {
+    "id": "binary-search-q4",
+    "skill": "binary-search",
+    "difficulty": "medium",
+    "prompt": "If `arr[mid] < target`, how should the search bounds update?",
+    "options": [
+      { "text": "low = mid + 1", "misconception": null },
+      { "text": "low = mid", "misconception": "Fails to exclude mid, risking an infinite loop" },
+      { "text": "high = mid - 1", "misconception": "Discards the right half instead of the left half" },
+      { "text": "high = mid + 1", "misconception": "Expands the upper bound instead of narrowing" }
+    ],
+    "answerIndex": 0,
+    "explanation": "Since `arr[mid]` is smaller than `target`, `target` can only be to the right of `mid`, so `low = mid + 1`.",
+    "reviewed": false
+  },
+  {
+    "id": "binary-search-q5",
+    "skill": "binary-search",
+    "difficulty": "medium",
+    "prompt": "Why should the loop condition in standard inclusive Binary Search be `while (low <= high)` rather than `while (low < high)`?",
+    "options": [
+      { "text": "To check the final single-element interval when low === high", "misconception": null },
+      { "text": "Because low starts greater than high", "misconception": "Reverses initial pointer positions" },
+      { "text": "To avoid computing mid", "misconception": "Misunderstands loop invariant" },
+      { "text": "Because high is exclusive", "misconception": "Confuses inclusive high = n - 1 with exclusive high = n" }
+    ],
+    "answerIndex": 0,
+    "explanation": "When `high = n - 1` (inclusive), `low === high` is still a valid 1-element range that must be checked.",
+    "reviewed": false
+  },
+  {
+    "id": "binary-search-q6",
+    "skill": "binary-search",
+    "difficulty": "hard",
+    "prompt": "In Java or C++ with 32-bit signed integers, why is `mid = low + (high - low) / 2` preferred over `(low + high) / 2`?",
+    "options": [
+      { "text": "It prevents integer overflow when low + high exceeds INT_MAX", "misconception": null },
+      { "text": "It runs in O(1) instead of O(log n)", "misconception": "Assumes arithmetic formula changes time complexity" },
+      { "text": "It works on unsorted arrays", "misconception": "Confuses mid formula with sortedness requirement" },
+      { "text": "It avoids division by 2", "misconception": "Misses that / 2 is still present" }
+    ],
+    "answerIndex": 0,
+    "explanation": "For very large indices, `low + high` can overflow a 32-bit signed integer, whereas `low + (high - low) / 2` stays within bounds.",
+    "reviewed": false
+  },
+  {
+    "id": "sql-q1",
+    "skill": "sql",
+    "difficulty": "easy",
+    "prompt": "Which SQL clause filters rows *before* any grouping (`GROUP BY`) happens?",
+    "options": [
+      { "text": "WHERE", "misconception": null },
+      { "text": "HAVING", "misconception": "Confuses HAVING (post-aggregation) with WHERE (row-level filter)" },
+      { "text": "ORDER BY", "misconception": "Confuses sorting with filtering" },
+      { "text": "LIMIT", "misconception": "Confuses row count cap with predicate filtering" }
+    ],
+    "answerIndex": 0,
+    "explanation": "`WHERE` filters individual rows before `GROUP BY` and aggregate functions run.",
+    "reviewed": false
+  },
+  {
+    "id": "sql-q2",
+    "skill": "sql",
+    "difficulty": "easy",
+    "prompt": "Which SQL keyword removes duplicate rows from a `SELECT` result?",
+    "options": [
+      { "text": "DISTINCT", "misconception": null },
+      { "text": "UNIQUE", "misconception": "Confuses table constraint UNIQUE with query keyword DISTINCT" },
+      { "text": "SINGLE", "misconception": "Invents a non-standard keyword" },
+      { "text": "FILTER", "misconception": "Confuses aggregate filter with deduplication" }
+    ],
+    "answerIndex": 0,
+    "explanation": "`SELECT DISTINCT column FROM table` returns only unique values.",
+    "reviewed": false
+  },
+  {
+    "id": "sql-q3",
+    "skill": "sql",
+    "difficulty": "medium",
+    "prompt": "What is the difference between `INNER JOIN` and `LEFT JOIN`?",
+    "options": [
+      { "text": "LEFT JOIN keeps all rows from the left table even without a match", "misconception": null },
+      { "text": "INNER JOIN keeps unmatched rows from both tables", "misconception": "Confuses INNER JOIN with FULL OUTER JOIN" },
+      { "text": "LEFT JOIN only returns rows that match in both tables", "misconception": "Swaps INNER JOIN and LEFT JOIN behavior" },
+      { "text": "There is no difference", "misconception": "Assumes all joins behave identically" }
+    ],
+    "answerIndex": 0,
+    "explanation": "`LEFT JOIN` preserves every row from the left table and fills unmatched right-table columns with `NULL`.",
+    "reviewed": false
+  },
+  {
+    "id": "sql-q4",
+    "skill": "sql",
+    "difficulty": "medium",
+    "prompt": "Why does `SELECT * FROM users WHERE email = NULL` fail to match rows where `email` is null?",
+    "options": [
+      { "text": "NULL represents unknown, so you must use IS NULL", "misconception": null },
+      { "text": "SQL does not allow NULL in email columns", "misconception": "Assumes NULL cannot be stored" },
+      { "text": "You must write email == NULL", "misconception": "Brings JavaScript/Python == syntax into SQL" },
+      { "text": "SELECT * cannot be used with WHERE", "misconception": "Assumes * blocks filtering" }
+    ],
+    "answerIndex": 0,
+    "explanation": "In SQL three-valued logic, `NULL = NULL` evaluates to `UNKNOWN`, not `TRUE`. Use `WHERE email IS NULL`.",
+    "reviewed": false
+  },
+  {
+    "id": "sql-q5",
+    "skill": "sql",
+    "difficulty": "medium",
+    "prompt": "Which query correctly finds departments with more than 5 employees?",
+    "options": [
+      { "text": "SELECT dept, COUNT(*) FROM emp GROUP BY dept HAVING COUNT(*) > 5", "misconception": null },
+      { "text": "SELECT dept, COUNT(*) FROM emp WHERE COUNT(*) > 5 GROUP BY dept", "misconception": "Uses an aggregate function inside WHERE instead of HAVING" },
+      { "text": "SELECT dept, COUNT(*) FROM emp ORDER BY COUNT(*) > 5", "misconception": "Uses ORDER BY instead of HAVING to filter groups" },
+      { "text": "SELECT DISTINCT dept FROM emp WHERE COUNT(*) > 5", "misconception": "Omits GROUP BY and puts COUNT(*) in WHERE" }
+    ],
+    "answerIndex": 0,
+    "explanation": "Aggregate conditions on grouped results belong in `HAVING`, not `WHERE`.",
+    "reviewed": false
+  },
+  {
+    "id": "sql-q6",
+    "skill": "sql",
+    "difficulty": "hard",
+    "prompt": "What is the logical execution order of these SQL clauses?",
+    "options": [
+      { "text": "FROM -> WHERE -> GROUP BY -> HAVING -> SELECT -> ORDER BY", "misconception": null },
+      { "text": "SELECT -> FROM -> WHERE -> GROUP BY -> HAVING -> ORDER BY", "misconception": "Confuses written syntax order with logical execution order" },
+      { "text": "FROM -> SELECT -> WHERE -> ORDER BY -> GROUP BY -> HAVING", "misconception": "Assumes SELECT runs before WHERE filtering" },
+      { "text": "WHERE -> FROM -> SELECT -> HAVING -> GROUP BY -> ORDER BY", "misconception": "Places WHERE before FROM" }
+    ],
+    "answerIndex": 0,
+    "explanation": "SQL resolves tables (`FROM`), filters rows (`WHERE`), groups (`GROUP BY`), filters groups (`HAVING`), projects (`SELECT`), and then sorts (`ORDER BY`).",
+    "reviewed": false
+  },
+  {
+    "id": "dbms-concepts-q1",
+    "skill": "dbms-concepts",
+    "difficulty": "easy",
+    "prompt": "What is the main purpose of a Primary Key in a relational table?",
+    "options": [
+      { "text": "To uniquely identify each row and prevent NULL/duplicate keys", "misconception": null },
+      { "text": "To encrypt sensitive columns automatically", "misconception": "Confuses primary key with cryptographic key" },
+      { "text": "To sort the table alphabetically on every read", "misconception": "Confuses identity constraint with alphabetical sorting" },
+      { "text": "To allow duplicate rows with the same ID", "misconception": "Reverses uniqueness requirement" }
+    ],
+    "answerIndex": 0,
+    "explanation": "A primary key uniquely identifies each record in a table and cannot be `NULL`.",
+    "reviewed": false
+  },
+  {
+    "id": "dbms-concepts-q2",
+    "skill": "dbms-concepts",
+    "difficulty": "easy",
+    "prompt": "What does a Foreign Key enforce?",
+    "options": [
+      { "text": "Referential integrity between a child table and a parent table", "misconception": null },
+      { "text": "That the column stores JSON data", "misconception": "Confuses foreign key with document types" },
+      { "text": "That the table is stored on a remote server", "misconception": "Takes the word 'foreign' literally" },
+      { "text": "That queries never need JOINs", "misconception": "Assumes foreign keys eliminate joins" }
+    ],
+    "answerIndex": 0,
+    "explanation": "A foreign key ensures values in one table match valid primary/unique keys in another table.",
+    "reviewed": false
+  },
+  {
+    "id": "dbms-concepts-q3",
+    "skill": "dbms-concepts",
+    "difficulty": "medium",
+    "prompt": "In ACID transactions, what does **Atomicity** mean?",
+    "options": [
+      { "text": "All operations in a transaction succeed together or all roll back", "misconception": null },
+      { "text": "Data is compressed to atomic size on disk", "misconception": "Confuses atomicity with storage compression" },
+      { "text": "Only one user can connect to the database at a time", "misconception": "Confuses atomicity with single-user locking" },
+      { "text": "Queries always finish in under 1 millisecond", "misconception": "Confuses atomicity with latency" }
+    ],
+    "answerIndex": 0,
+    "explanation": "Atomicity guarantees an all-or-nothing transaction: partial updates are never left behind on failure.",
+    "reviewed": false
+  },
+  {
+    "id": "dbms-concepts-q4",
+    "skill": "dbms-concepts",
+    "difficulty": "medium",
+    "prompt": "What is the main trade-off of adding many indexes to a table?",
+    "options": [
+      { "text": "Reads become faster, but writes (INSERT/UPDATE/DELETE) become slower", "misconception": null },
+      { "text": "Reads become slower and writes become faster", "misconception": "Reverses the read/write trade-off of indexes" },
+      { "text": "Indexes use zero disk space", "misconception": "Ignores index storage overhead" },
+      { "text": "Indexes delete old rows automatically", "misconception": "Confuses indexing with retention policies" }
+    ],
+    "answerIndex": 0,
+    "explanation": "Indexes speed up lookups, but every write must also update the index structures.",
+    "reviewed": false
+  },
+  {
+    "id": "dbms-concepts-q5",
+    "skill": "dbms-concepts",
+    "difficulty": "medium",
+    "prompt": "Why do we normalize relational tables (e.g., to 3NF)?",
+    "options": [
+      { "text": "To reduce data redundancy and prevent update/insert/delete anomalies", "misconception": null },
+      { "text": "To put all columns into one giant table", "misconception": "Confuses normalization with denormalization" },
+      { "text": "To remove all primary keys", "misconception": "Thinks normalization removes keys" },
+      { "text": "To convert SQL into NoSQL", "misconception": "Confuses relational design with NoSQL migration" }
+    ],
+    "answerIndex": 0,
+    "explanation": "Normalization organizes attributes into related tables so facts are stored once without update anomalies.",
+    "reviewed": false
+  },
+  {
+    "id": "dbms-concepts-q6",
+    "skill": "dbms-concepts",
+    "difficulty": "hard",
+    "prompt": "In ACID, what does **Durability** guarantee?",
+    "options": [
+      { "text": "Once a transaction commits, its changes survive a power loss or crash", "misconception": null },
+      { "text": "Concurrent transactions never see each other's uncommitted reads", "misconception": "Confuses Durability with Isolation" },
+      { "text": "Schema constraints cannot be altered", "misconception": "Confuses Durability with schema rigidity" },
+      { "text": "Backups are automatically uploaded to the cloud", "misconception": "Confuses WAL/disk persistence with external backups" }
+    ],
+    "answerIndex": 0,
+    "explanation": "Durability ensures committed data is persisted (typically via write-ahead logs) even if the system crashes immediately after.",
+    "reviewed": false
+  }
+]

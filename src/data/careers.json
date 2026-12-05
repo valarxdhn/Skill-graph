@@ -1,0 +1,79 @@
+[
+  {
+    "id": "full-stack-developer",
+    "name": "Full Stack Developer",
+    "description": "Builds user interfaces, server APIs, and database-backed web applications.",
+    "required": [
+      { "skill": "html", "weight": 0.7 },
+      { "skill": "css", "weight": 0.7 },
+      { "skill": "responsive-design", "weight": 0.6 },
+      { "skill": "tailwind", "weight": 0.6 },
+      { "skill": "javascript", "weight": 0.95 },
+      { "skill": "react", "weight": 0.9 },
+      { "skill": "nextjs", "weight": 0.85 },
+      { "skill": "nodejs", "weight": 0.85 },
+      { "skill": "rest-apis", "weight": 0.9 },
+      { "skill": "sql", "weight": 0.8 },
+      { "skill": "postgresql", "weight": 0.7 },
+      { "skill": "git", "weight": 0.75 },
+      { "skill": "testing", "weight": 0.7 },
+      { "skill": "arrays", "weight": 0.7 },
+      { "skill": "error-handling", "weight": 0.75 },
+      { "skill": "system-design", "weight": 0.55 }
+    ],
+    "source": "assumption",
+    "reviewed": false
+  },
+  {
+    "id": "ai-data-engineer",
+    "name": "AI & Data Engineer",
+    "description": "Builds data pipelines, analytical workflows, and AI-powered applications.",
+    "required": [
+      { "skill": "python", "weight": 0.95 },
+      { "skill": "numpy-pandas", "weight": 0.9 },
+      { "skill": "sql", "weight": 0.85 },
+      { "skill": "dbms-concepts", "weight": 0.7 },
+      { "skill": "ml-basics", "weight": 0.85 },
+      { "skill": "data-visualization", "weight": 0.75 },
+      { "skill": "llm-apis", "weight": 0.85 },
+      { "skill": "rest-apis", "weight": 0.75 },
+      { "skill": "arrays", "weight": 0.7 },
+      { "skill": "hashing", "weight": 0.65 },
+      { "skill": "complexity-analysis", "weight": 0.65 },
+      { "skill": "git", "weight": 0.7 },
+      { "skill": "linux-basics", "weight": 0.65 },
+      { "skill": "testing", "weight": 0.7 },
+      { "skill": "operating-systems", "weight": 0.55 },
+      { "skill": "computer-networks", "weight": 0.6 }
+    ],
+    "source": "assumption",
+    "reviewed": false
+  },
+  {
+    "id": "backend-developer",
+    "name": "Backend Developer",
+    "description": "Designs APIs, business logic, data models, and reliable server services.",
+    "required": [
+      { "skill": "nodejs", "weight": 0.9 },
+      { "skill": "javascript", "weight": 0.85 },
+      { "skill": "rest-apis", "weight": 0.95 },
+      { "skill": "dbms-concepts", "weight": 0.85 },
+      { "skill": "sql", "weight": 0.9 },
+      { "skill": "postgresql", "weight": 0.8 },
+      { "skill": "mongodb", "weight": 0.65 },
+      { "skill": "error-handling", "weight": 0.85 },
+      { "skill": "hashing", "weight": 0.75 },
+      { "skill": "sorting", "weight": 0.65 },
+      { "skill": "binary-search", "weight": 0.65 },
+      { "skill": "complexity-analysis", "weight": 0.7 },
+      { "skill": "git", "weight": 0.75 },
+      { "skill": "testing", "weight": 0.8 },
+      { "skill": "linux-basics", "weight": 0.7 },
+      { "skill": "operating-systems", "weight": 0.7 },
+      { "skill": "computer-networks", "weight": 0.8 },
+      { "skill": "system-design", "weight": 0.85 }
+    ],
+    "source": "assumption",
+    "reviewed": false
+  }
+]

@@ -1,5 +1,14 @@
 # SkillGraph Technical Spec
 
+> **Current architecture override:** This document preserves historical Milestone 2 designs for
+> existing profile, assessment, and roadmap features. Do not implement its static lesson JSON,
+> hardcoded teaching questions, or offline trace-generation plan as the learning engine.
+> Dynamic teaching must retrieve allowlisted authoritative sources and generate original,
+> learner-adapted lessons/feedback via the configured AI provider. Current coverage is MDN
+> JavaScript only. Keep source attribution and freshness; validate structured visualization
+> instructions; label non-executed frames illustrative. Provider/source failure is explicit—
+> there is no hardcoded lesson fallback. See `docs/AI_TEACHING_ARCHITECTURE.md`.
+
 Contents
 1. Folder structure
 2. Data schemas
@@ -14,6 +23,7 @@ Contents
 11. Test plan
 12. README, environment, screenshots
 13. Seed content guidance
+14. Master CSE learning-platform vision and Stage A–I roadmap
 
 ---
 
@@ -221,7 +231,7 @@ UNVERIFIED_FACTOR = 0.5
   - claimed only: `LEVEL_VALUE[level] * UNVERIFIED_FACTOR`
   - missing: `0`
 - **Confidence label** from `total`: under 5 = "Not enough questions", 5 to 9 = "Low confidence", 10 or more = "Medium confidence". Never display "high".
-- **Career readiness** = `sum(weight_i * score_i) / sum(weight_i)`, rounded to a whole percent, shown as "Technical readiness for <career>".
+- **Coverage of Required Skills Verified** = existing weighted deterministic coverage calculation for implemented code, but the metric must display required, assessed, demonstrated, and not-yet-demonstrated counts. Do not label it as job readiness or placement readiness.
 - **Improvement event**: created when a new valid attempt on a skill follows an earlier valid attempt, storing `before = previous latest`, `after = new`.
 
 Edge cases to test: no skills, all verified, attempt with fewer than 5 questions, retake that lowers the score, duplicate skill ids, unknown skill id.
@@ -309,6 +319,10 @@ Server rules: validate with Zod, never log resume text, rate-limit AI routes wit
 
 ## 8. AI layer
 
+The generic fallback examples below apply only to the existing resume extraction and
+roadmap-guidance workflows. `/api/teach` and `/api/teach/feedback` must surface provider or
+retrieval failure and must never substitute hardcoded educational content.
+
 ### 8.1 `src/lib/aiClient.js`
 
 ```js
@@ -373,6 +387,12 @@ Fallback templates in `src/lib/fallbacks.js`: `why = "<Skill> is required for <C
 ---
 
 ## 9. Visual lessons and trace pipeline
+
+> Historical design only: the static `src/data/lessons/*.json` pipeline and hand-authored
+> lesson definitions below are not the current teaching architecture. Do not expand them as
+> a lesson catalogue. Dynamic visualizations use validated model-generated instructions and
+> the reusable renderer; until a separately approved controlled interpreter exists, they are
+> illustrative and must not be called actual execution traces.
 
 ### 9.1 Principle
 
@@ -588,3 +608,94 @@ Generate first drafts yourself, but flag as `reviewed: false` and list in `CONTE
 - Question quality bar: no trick questions, one clearly correct answer, distractors reflect real mistakes (off-by-one, confusing `=` and `==`, mutating a list while iterating, forgetting the base case, mixing up WHERE and HAVING), code samples under 10 lines, no ambiguity across languages (state the language).
 - Lesson topics: loops, arrays, bubble-sort (`visual.type: "bars"`), binary-search, recursion (factorial or fibonacci of a small n, use `callstack`).
 - Never copy questions or text verbatim from textbooks, courses or other sites.
+
+---
+
+## 14. Master CSE learning-platform vision and Stage A–I roadmap
+
+SkillGraph is evolving beyond a skill-gap analyzer into an interactive visual CSE learning platform for first-year through final-year students. The learning lifecycle is:
+
+**Discover -> Understand -> Visualize -> Implement -> Experiment -> Practice -> Assess -> Master**
+
+### Target academic stages
+
+- **First year:** programming fundamentals, C/Python fundamentals, problem-solving, basic data structures, computer fundamentals, and introductory web concepts.
+- **Second year:** OOP, Java/C++, DSA, DBMS, digital logic, computer organization, operating-systems fundamentals, discrete mathematics, and web development.
+- **Third year:** advanced DSA, operating systems, networks, software engineering, theory of computation, compiler design, AI/ML, full-stack development, databases, cloud, and cybersecurity fundamentals.
+- **Final year:** advanced algorithms, distributed systems, system design, advanced AI/ML, agentic AI, cloud/DevOps, security, interviews, competitive programming, and projects.
+
+These are flexible curriculum categories, not verified university syllabi.
+
+### Learning content structure
+
+Every major concept should use original educational content and, where appropriate:
+
+- beginner and technical explanations
+- clear learning objectives
+- prerequisites and related concepts
+- a visual explanation or accurate interactive visualization
+- complete code examples and line-by-line walkthrough
+- input, output, memory or execution state
+- beginner, intermediate, and advanced practice
+- output prediction and debugging exercises
+- quiz or concept assessment
+- legally accessible source references
+- real-world applications and next concepts
+
+### Subject hierarchy
+
+Use an expandable hierarchy such as:
+
+`Subject -> Chapter -> Topic -> Concept -> Lesson/Visualization -> Practice -> Assessment`
+
+Subjects without implemented content must be plain text marked "Not yet available." They must not lead to empty pages or fake progress.
+
+### Milestone 2 vertical slice
+
+The immediate Milestone 2 target remains a complete first-year slice, preferably approximately 10 concepts:
+
+- variables and data types
+- conditions
+- loops
+- functions
+- arrays/lists
+- strings
+- error handling
+- complexity basics
+- sorting fundamentals
+- binary search
+
+These are proposed names, not authorization to create content or claim completed lessons. The existing planned visual-lesson topics and quiz bank must be audited and reused before any new content is created.
+
+### Textbook and source policy
+
+- Textbooks and official documentation may guide original explanations.
+- Every currently unconfirmed reference is "Needs verification."
+- Do not assume editions or invent chapter, section, or page numbers.
+- Do not copy or reproduce copyrighted textbook chapters, diagrams, solutions, or exercises.
+- Create original diagrams, examples, exercises, and source attributions.
+
+### Code playground boundary
+
+Do not implement code execution in Milestone 2. Pending architecture options are:
+
+- **Option A:** in-browser JavaScript sandbox or Python through Pyodide/WebAssembly.
+- **Option B:** hosted execution through a service such as Judge0.
+
+Before selection, an architecture review must evaluate security, cost, rate limits, language support, trust boundaries, and maintenance. Never execute untrusted student code on the application server.
+
+### Stage A–I roadmap
+
+| Stage | Long-term scope | Relationship to existing numbered phases |
+|---|---|---|
+| A — Learning Platform Foundation | Subject, chapter, concept, source-reference, lesson-content and visualization schemas | Phase 0–2 data/state foundations; major catalogue additions are future work |
+| B — Learning Workspace | Subject navigation, concept pages, explanations, code walkthroughs, lesson navigation | Phase 3 profile/skills entry; extends toward future concept UI; relationship to the future learning UI is not complete |
+| C — Visual Learning Engine | Reusable visualizers, algorithm, data structure, memory, OS, and network visualizations | Primarily Phase 8; existing trace infrastructure is pending |
+| D — Programming Practice | Playground decision, language examples, coding exercises, debugging and execution traces | Phase 5 provides assessments; execution playground is deferred |
+| E — Knowledge Assessment | Topic quizzes, difficulty levels, concept checks and performance tracking | Primarily Phase 5; future topic and adaptive assessment extensions are later |
+| F — Academic Learning | Subject prep, revision, viva preparation and optional syllabus mappings | Future work; no verified syllabus mappings exist |
+| G — Personalized Learning | Prerequisites, weak concepts, revision and next-concept recommendations | Partially supported by Phases 2, 5, 7 and 9 data; substantial UI/logic remains future |
+| H — Advanced CSE | OS, networks, compiler design, AI/ML, distributed systems and system design | Future content; not implemented |
+| I — Career Development | Placement, DSA practice, interview preparation, projects and career roadmaps | Phase 4 career/gap work; Phases 6–7 roadmap and guidance; Phase 9 dashboard |
+
+No Stage authorizes implementation by itself. Future stages require separate implementation prompts and approval.

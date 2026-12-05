@@ -1,0 +1,112 @@
+# AI-Native Teaching Architecture
+
+## Architecture decision
+
+SkillGraph will generate teaching material at request time from retrieved external
+documentation and a configured AI provider. The existing skill, career, and quiz seed files
+remain for the earlier profile, career-analysis, and assessment workflows; they are not the
+content source for the learning engine. Generated teaching content is not stored as a static
+lesson catalogue.
+
+No database or authentication has been approved. The current learner profile and progress
+remain in validated, versioned browser `localStorage`. Server caches are bounded and
+process-local; production deployments with multiple/ephemeral instances will need an
+approved shared cache before claiming cross-instance persistence.
+
+## Request and trust boundaries
+
+1. The browser sends a topic, supported language, and bounded learner context to a Route
+   Handler. It never submits an arbitrary source URL.
+2. The retrieval layer searches official MDN Web Docs for JavaScript topics, validates
+   every result URL against the MDN documentation origin/path, retrieves a small number of
+   pages, extracts bounded text, evaluates relevance, and deduplicates by canonical URL and
+   content hash.
+3. Each source carries its URL, title, retrieval timestamp, SHA-256 content hash, source
+   reliability classification, freshness, and attribution/license metadata. The first
+   connector is intentionally limited to MDN; no general-purpose scraping is performed.
+4. The provider layer receives source excerpts and learner context, returns JSON validated
+   against strict Zod schemas, and cannot return executable UI code. Provider credentials
+   stay on the server.
+5. The UI displays generated teaching separately from retrieved sources and labels
+   visual traces as illustrative, not executed.
+6. Only learning assessment summaries (topic, level, score, misconceptions, timestamp) are
+   persisted. Raw answer text and retrieved excerpts are not added to browser progress.
+
+External retrieval uses the documented MDN search API and documentation pages. Requests
+have timeouts and bounded results. The engine does not scrape user-supplied sites or bypass
+access controls. An unavailable source is a visible retrieval error unless a recent,
+explicitly marked stale cache entry is available. Source excerpts are short, transformed
+into original explanations, and accompanied by attribution.
+
+## Teaching workflow
+
+- **Prepare:** combine topic/language, self-reported level, previous mastery, and previous
+  misconceptions; retrieve source excerpts; generate objectives, prerequisites, explanation,
+  analogy, practical worked example, staged demonstration, common mistakes, a question,
+  exercises, an assessment prompt, and structured visualization instructions.
+- **Question first:** show the generated check question before the answer or feedback.
+- **Respond:** send the student's answer and the lesson's source-backed context to the
+  provider for misconception diagnosis, constructive feedback, an alternative explanation,
+  a mastery score, and a suggested next action.
+- **Adapt:** deterministic policy maps previous and current mastery to the next requested
+  depth. A score below 80% requests a simpler alternative explanation and another practice
+  step; scores at or above 80% permit the next difficulty. Completion alone never grants
+  mastery.
+- **Persist:** append a validated learning assessment summary to existing app progress.
+
+AI assessment is an estimate, not a credential. The threshold is deterministic, but the
+quality of a provider's evaluation remains subject to model limitations and should be
+reviewed with external evaluation before high-stakes use.
+
+## Visualization and trace contract
+
+The model may return only a structured visualization type and bounded frames containing
+labels, variable values, array items, active indexes, and output text. The renderer uses
+ordinary React components; it never evaluates model-generated HTML, JavaScript, or code.
+
+These are illustrative AI-generated state changes, not actual program execution. A future
+trace-engine stage must use a controlled interpreter or isolated execution service and keep
+execution events separate from their renderers before representing a trace as executed.
+
+## Provider behavior and failure handling
+
+- Gemini, OpenAI, and Ollama remain supported behind `src/lib/aiClient.js`.
+- Provider output is parsed and Zod-validated; provider failures, missing keys, invalid
+  structured output, timeouts, and rate limits are surfaced with explicit codes.
+- Resume extraction and career-roadmap guidance may keep their documented deterministic
+  fallbacks. Dynamic teaching does not substitute a hardcoded lesson when retrieval or AI
+  is unavailable; the UI explains the failure and offers a retry.
+- Rate limiting in a single process is best-effort. A production deployment must use a
+  trusted edge/API gateway limit for globally effective controls.
+
+## Cache policy
+
+The external-source cache is keyed by normalized topic and language, bounded to 100 entries,
+fresh for one hour, and may serve stale entries for up to 24 hours when retrieval fails.
+Entries record source URL, title, retrieved-at time, content hash, reliability, freshness,
+and attribution. AI-generated lessons are not reused across different learner context;
+their cache key includes lesson inputs. Caches are optimizations, not durable student state.
+
+## Implementation stages
+
+1. **Knowledge retrieval and schemas:** allowlisted official-source discovery, safe content
+   extraction, source metadata, deduplication, bounded caching, and retrieval tests.
+2. **Dynamic teaching workflow:** source-grounded lesson generation, question-first
+   assessment, feedback, provider error handling, and a retryable learning UI.
+3. **Adaptive learner state:** persist bounded mastery history; alter requested depth and
+   teaching strategy from assessed performance and misconceptions.
+4. **Visualization framework:** validate AI visualization instructions and render the
+   supported array/variable/trace primitives without executing generated code.
+5. **Hardening and expansion:** test provider/source failures, privacy and rate limits;
+   add more authoritative source connectors only after their APIs, terms, attribution, and
+   extraction methods are reviewed.
+6. **Real execution (separate decision):** evaluate interpreter/sandbox choices, isolation,
+   resource limits, language coverage, cost, and operational risk. No untrusted code is run
+   by this implementation.
+
+## Current implementation boundary
+
+The initial vertical slice supports JavaScript learning grounded in MDN Web Docs. It
+establishes the retrieval, generation, feedback, persistence, visualization, and error
+contracts. It does not claim coverage of every CSE topic, actual code execution, durable
+shared caching, or production-wide rate limiting.

@@ -1,0 +1,98 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import {
+  clearKnowledgeCache,
+  discoverResources,
+  listAdapters,
+} from "../src/lib/knowledge/index.js";
+
+function jsonResponse(data, status = 200) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: { "Content-Type": "application/json" },
+  });
+}
+
+afterEach(() => {
+  clearKnowledgeCache();
+  vi.unstubAllGlobals();
+});
+
+describe("external knowledge intelligence engine", () => {
+  it("registers multiple source adapters across categories", () => {
+    const adapters = listAdapters();
+    const ids = adapters.map((a) => a.id);
+    expect(ids).toEqual(expect.arrayContaining(["mdn", "official-docs", "github", "educational-resources"]));
+  });
+
+  it("discovers and deduplicates resources across adapters", async () => {
+    const duplicateHtml =
+      "<main><h1>Python Arrays</h1><p>Python array module defines an object type which can compactly represent an array of basic values.</p></main>";
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url) => {
+        const target = String(url);
+        if (target.includes("docs.python.org")) {
+          return new Response(duplicateHtml, { headers: { "Content-Type": "text/html" } });
+        }
+        if (target.includes("api.github.com/search")) {
+          return jsonResponse({
+            items: [
+              {
+                full_name: "org/python-arrays",
+                html_url: "https://github.com/org/python-arrays",
+                description: "Python arrays examples and exercises for beginners learning data structures.",
+                stargazers_count: 150,
+                owner: { login: "org" },
+                license: { spdx_id: "MIT" },
+              },
+            ],
+          });
+        }
+        if (target.includes("api.github.com/repos")) {
+          return new Response(
+            "Python arrays tutorial with clear examples of indexing, slicing, and iteration for students.",
+            { headers: { "Content-Type": "text/plain" } }
+          );
+        }
+        if (target.includes("wikipedia.org")) {
+          return jsonResponse({
+            title: "Array (data structure)",
+            extract:
+              "In computer science, an array is a data structure consisting of a collection of elements, each identified by an array index.",
+            content_urls: { desktop: { page: "https://en.wikipedia.org/wiki/Array_(data_structure)" } },
+          });
+        }
+        return new Response("", { status: 404 });
+      })
+    );
+
+    const result = await discoverResources({ topic: "arrays", language: "python" });
+    expect(result.cache).toBe("miss");
+    expect(result.sources.length).toBeGreaterThanOrEqual(2);
+    const urls = result.sources.map((s) => s.url);
+    expect(new Set(urls).size).toBe(urls.length);
+  });
+
+  it("supports forced cache refresh", async () => {
+    const fetchMock = vi.fn(async () =>
+      new Response(
+        "<main><h1>Python Functions</h1><p>The Python interpreter has a number of functions and types built into it that are always available.</p></main>",
+        { headers: { "Content-Type": "text/html" } }
+      )
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    await discoverResources({ topic: "functions", language: "python", adapters: ["official-docs"] });
+    const cached = await discoverResources({ topic: "functions", language: "python", adapters: ["official-docs"] });
+    expect(cached.cache).toBe("hit");
+
+    const refreshed = await discoverResources({
+      topic: "functions",
+      language: "python",
+      adapters: ["official-docs"],
+      refresh: true,
+    });
+    expect(refreshed.cache).toBe("miss");
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+});

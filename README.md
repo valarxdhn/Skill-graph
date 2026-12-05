@@ -1,10 +1,10 @@
 # SkillGraph
 
-**Diagnose, teach, practice, and re-measure your technical skills.**
+**Learn it. See it. Interact with it. Code it. Practice it. Master it.**
 
-SkillGraph is a self-assessment web app for students. It takes the skills you claim, compares them with the skills a target career needs, verifies what you actually understand with short quizzes, and builds a prerequisite-ordered roadmap for what to learn next.
+SkillGraph is evolving into an interactive, visual Computer Science and Engineering learning platform for first-year through final-year students. Its retained student workflow lets users manage a profile and skills, take assessments, compare demonstrated knowledge with career requirements, and receive prerequisite-aware priorities. The long-term platform will organize subjects, concepts, explanations, visualizations, practice, and verified learning references.
 
-> **Status:** Phase 0 of 11 complete. The app currently contains the project foundation, documentation, and a landing page. The profile, careers, gap analysis, assessments, roadmap, lessons, and dashboard are built in later phases. See [`docs/PROGRESS.md`](docs/PROGRESS.md).
+> **Status:** Existing profile, skill-gap, assessment, AI-resume, roadmap, and dashboard workflows remain available. An initial dynamic AI-teaching slice is implemented at `/learn`; it retrieves official MDN documentation and generates validated lessons and feedback at request time. Current source coverage is JavaScript/MDN only. See [`docs/AI_TEACHING_ARCHITECTURE.md`](docs/AI_TEACHING_ARCHITECTURE.md) and [`docs/PROGRESS.md`](docs/PROGRESS.md).
 
 ---
 
@@ -21,29 +21,38 @@ Resume keywords and course completion do not prove understanding. SkillGraph sep
 
 ## Solution
 
-The app keeps one loop visible in its data model:
+The product direction is a source-grounded, adaptive learning loop:
 
-**Diagnose → Teach → Practice → Re-measure**
+**Discover → Teach → Ask → Practice → Assess → Adapt**
 
-1. Add skills manually or extract them from resume text with AI and review the result.
-2. Pick a target career.
-3. Compute the skill gap with deterministic code (never AI).
-4. Verify selected skills with a short quiz.
-5. Generate a prerequisite-ordered roadmap.
-6. Learn through step-by-step visual code lessons.
-7. Track progress and score history on a dashboard.
+1. Create a student profile and manage self-reported technical skills.
+2. Pick a target career from the current catalogue.
+3. Compare skill records and existing assessment history with requirements using deterministic code.
+4. See missing, developing, unverified, and assessment-verified skills, with prerequisite-ordered priorities.
+5. Search official documentation and generate a new, source-attributed lesson for the learner's topic and level. The AI asks a question before evaluating the student's reasoning; assessed outcomes influence later lesson depth.
+
+The existing student workflow includes profile and skill management, career selection, gap analysis, server-scored assessments, roadmap guidance, and a progress dashboard. The dynamic teacher is an initial vertical slice, not broad CSE coverage or real code execution.
+
+## Features
+
+- [x] Local student profile with validation and browser persistence
+- [x] Searchable, filterable skill catalogue with self-ratings and status management
+- [x] Career selection using the existing three-career dataset
+- [x] Deterministic weighted skill-gap analysis and prerequisite ordering
+- [x] Server-scored quizzes with answer-safe question APIs and misconception review
+- [x] Append-only attempt history, latest-attempt status, retakes, confidence labels, and improvement events
+- [x] Dynamic JavaScript lessons grounded in retrieved official documentation
+- [x] Structured AI feedback, misconception tracking, adaptive teaching depth, and validated illustrative visualizations
+- [x] Source attribution, freshness/hash metadata, and a bounded process-local source cache
+- [x] Responsive navigation and loading, error, and empty states
 
 ## Planned features
 
-- [ ] Manual skills CRUD with validation
-- [ ] AI resume skill extraction with a user review step and deterministic fallback
-- [ ] Career selection and weighted gap analysis
-- [ ] Server-scored skill quizzes with misconception feedback
-- [ ] AI-written roadmap explanations with a deterministic ordering algorithm
-- [ ] Visual code lessons generated from real execution traces
-- [ ] Dashboard with technical readiness, verified skills, and improvement events
-- [ ] Responsive layout for desktop and mobile (375px+)
-- [ ] Loading, error, empty, and fallback states throughout
+- [ ] Add further official documentation connectors after their APIs, terms, attribution, and rate limits are reviewed
+- [ ] Expand supported languages and concept coverage
+- [ ] Use a controlled interpreter or isolated execution service before presenting any trace as actual execution
+- [ ] Shared durable source caching and production-wide rate limits (require separate infrastructure decisions)
+- [ ] Broader CSE concepts, visualizations, practice, and academic hubs
 
 ## Tech stack
 
@@ -53,8 +62,10 @@ The app keeps one loop visible in its data model:
 | UI | React 19.3.1, JavaScript (`.js`) |
 | Styling | Tailwind CSS 4.3.3 |
 | Backend | Next.js Route Handlers (`src/app/api/*`) |
-| Persistence | Browser `localStorage` behind `src/lib/storage.js` (MVP) |
-| AI | Provider-agnostic server layer: Gemini (default), OpenAI, or Ollama |
+| Persistence | Versioned browser `localStorage` behind `src/lib/storage.js` |
+| State | React Context API (`src/context/AppContext.jsx`) |
+| AI | Server-only Gemini, OpenAI, or Ollama adapter; dynamic teaching requires a configured provider |
+| Knowledge sources | Allowlisted MDN Web Docs search and documentation pages for the initial JavaScript slice |
 | Validation | Zod schemas plus JSDoc types |
 | Quality | ESLint, unit tests, data validation script |
 
@@ -66,31 +77,40 @@ No database, authentication, state library, or UI component library is used in t
 # 1. Install dependencies
 npm install
 
-# 2. Create your local environment file
-#    Windows (PowerShell)
-Copy-Item .env.example .env.local
-#    macOS / Linux
-cp .env.example .env.local
-
-# 3. Start the development server
+# 2. Start the development server
 npm run dev
 ```
 
 Open [http://localhost:3000](http://localhost:3000).
 
-The app is designed to work without an AI key. When no key is configured, AI routes return labelled deterministic fallbacks instead of failing.
+Documentation search works without an AI key. Lesson generation and teacher feedback require one server-side provider configuration. Without it, the learning interface reports that generation is unavailable instead of substituting a hardcoded lesson.
+
+## Using the application
+
+Use the primary navigation to visit:
+
+- **Home** — workflow overview and the retained Phase 2 architecture check.
+- **Profile** — create or edit your name, optional email/education, and target career.
+- **My Skills** — search by skill name or alias, filter the existing catalogue, and add, rate, update, or remove skills.
+- **Careers** — review the three seeded career requirement lists and choose a target.
+- **Skill Gap** — view deterministic readiness, requirement classifications, and prerequisite-based priorities.
+- **Learn** — search MDN Web Docs, generate a source-attributed lesson, answer a question before receiving teacher feedback, and continue at an adaptive depth.
+
+Profiles and skill records are stored in this browser through the existing versioned `localStorage` layer. Self-ratings are not assessment results. Career weights are unreviewed assumptions and are not an industry-certified measure.
 
 ## Environment variables
 
 | Variable | Required | Purpose |
 |---|---|---|
-| `AI_PROVIDER` | No | `gemini` (default), `openai`, or `ollama` |
-| `GEMINI_API_KEY` | No | Google Gemini API key |
-| `GEMINI_MODEL` | No | Gemini model identifier |
-| `OPENAI_API_KEY` | No | OpenAI API key |
-| `OLLAMA_BASE_URL` | No | Local Ollama endpoint (default `http://localhost:11434`) |
+| `AI_PROVIDER` | For generation | `gemini` (default), `openai`, or `ollama` |
+| `GEMINI_API_KEY` | If using Gemini | Server-side Gemini key |
+| `GEMINI_MODEL` | Optional | Gemini model identifier |
+| `OPENAI_API_KEY` | If using OpenAI | Server-side OpenAI key |
+| `OPENAI_MODEL` | Optional | OpenAI model identifier |
+| `OLLAMA_BASE_URL` | If using Ollama | Local Ollama endpoint |
+| `OLLAMA_MODEL` | Optional | Ollama model identifier |
 
-Copy `.env.example` to `.env.local` and fill in only the provider you plan to use. **Never commit `.env.local`.** It is ignored by Git. API keys are only read on the server.
+Set the provider key in `.env.local` for lesson generation. Source retrieval itself does not require credentials. **Never commit `.env.local` or real credentials.** Environment files are ignored by Git.
 
 ## Scripts
 
@@ -100,48 +120,72 @@ Copy `.env.example` to `.env.local` and fill in only the provider you plan to us
 | `npm run build` | Available | Create a production build |
 | `npm run start` | Available | Serve the production build |
 | `npm run lint` | Available | Run ESLint |
-| `npm test` | Planned (Phase 1) | Run unit tests |
-| `npm run validate-data` | Planned (Phase 1) | Validate domain data files |
+| `npm test` | Available | Run unit tests |
+| `npm run validate-data` | Available | Validate domain data files |
+
+## API endpoints
+
+| Method and path | Purpose |
+|---|---|
+| `GET /api/skills` | Return the Phase 1 skill catalogue |
+| `GET /api/careers` | Return the Phase 1 career catalogue |
+| `GET /api/questions/[skillId]` | Return question prompts and option text without answers or misconception metadata |
+| `POST /api/assessment/score` | Score submitted answers on the server and return correctness, confidence, explanations, and misconception feedback |
+| `GET /api/knowledge?topic=...` | Search and retrieve allowlisted official documentation with attribution and cache metadata |
+| `POST /api/teach` | Generate a schema-validated lesson via the teaching orchestrator (`src/lib/teaching/`) |
+| `POST /api/teach/feedback` | Hybrid AI semantic + deterministic evaluation with repeated-misconception detection |
+| `POST /api/trace` | Execute a bounded JavaScript subset in the controlled trace interpreter (`src/lib/trace/`) |
+
+Responses use `{ success, data, error }`. The client request wrapper is in `src/services/api.js`.
 
 ## Project structure
 
 ```
 src/
-  app/            App Router pages, layout, and API route handlers
-    api/          REST route handlers (added in later phases)
-  components/     Reusable UI and feature components
-  context/        SkillContext, RoadmapContext, AppProviders
-  data/           Skills, careers, questions, and lesson JSON
-  lib/            Storage, API client, AI client, and pure domain logic
-scripts/          Data validation and lesson trace tooling
-tests/            Unit tests for pure logic and API contracts
-docs/             Requirements, decisions, progress, and future work
+  app/            Home, layout, student pages, and API route handlers
+    api/          Skills, careers, questions, assessment, knowledge, teach, and trace endpoints
+  components/     Shared forms, status, catalogue cards, navigation, and visualization primitives
+    layout/       Application navigation
+    common/       Shared form, loading, status, and catalogue components
+    visualization/ Reusable data-structure visualizers, variable inspector, and execution controls
+  context/        AppContext provider, state reducer, and adaptive student model updates
+  hooks/          useApp and read-only catalogue loading hooks
+  services/       Centralized client API request functions
+  data/           Existing skill, career, and assessment data; teaching lessons are generated at runtime
+  lib/            Storage, persistence interfaces, AI provider router, knowledge engine, teaching engine, trace interpreter, schemas, and domain logic
+scripts/          Data validation
+tests/            Unit and route tests for domain logic, storage, state, knowledge, teaching, and trace engines
+docs/             Requirements, decisions, architecture, API contracts, progress, and future work
 ```
 
 ## Architecture
 
-- **Pages** are React Server Components by default and become client components only when they need state, effects, context, or browser APIs.
-- **Shared client state** lives in React Context (`SkillContext`, `RoadmapContext`) and is hydrated from `localStorage` after mount to avoid hydration mismatches.
-- **REST API** is implemented with Next.js Route Handlers. The client uses one `src/lib/api.js` wrapper with timeouts and structured errors.
-- **Deterministic logic** (gap analysis, scoring, quiz correctness, prerequisite ordering, lesson traces) is plain code or data.
-- **AI** only extracts skills, writes explanations, and adds examples. Output is schema-validated and has a deterministic fallback.
+- **Pages** are React Server Components by default; the profile, skill, career, and analysis routes are client components because they use Context, controlled forms, and API loading state.
+- **Shared client state** lives in `AppContext` and hydrates from `localStorage` after mount to avoid hydration mismatches.
+- **Persistence** is isolated in `src/lib/storage.js`, validates saved data, and keeps unreadable data intact for recovery.
+- **REST API** is implemented with Next.js Route Handlers. The client uses `src/services/api.js` and structured errors.
+- **Skill management** combines the read-only master catalogue with separate student records in Context; Zod validates profile and skill actions before state updates.
+- **Career analysis** adapts 1–5 self-ratings to the existing Phase 1 scoring levels, uses valid assessment history for verification, and reuses the Phase 1 gap and prerequisite graph logic.
+- **Deterministic logic** handles assessment scoring, prerequisite ordering, source URL allowlists, relevance thresholds, schemas, and mastery progression thresholds.
+- **AI teaching** is generated from retrieved source excerpts at request time. Lesson feedback is provider-estimated and formative; generated teaching is not a fixed lesson catalogue.
+- **Visualizations** are strict structured instructions rendered by React. Current frames are explicitly illustrative; generated code is never executed.
+- **External retrieval** is restricted to official MDN Web Docs pages, source excerpts are attributed, relevance-ranked, hashed, freshness-tracked, and cached in a bounded in-process cache.
 
 ## Scoring model
 
 The scoring constants and rules are defined in `src/lib/scoring.js` during Phase 1:
 
 - Pass mark: **70%** with at least **5** questions.
-- Claimed skills are worth a discounted level value until verified.
-- Career readiness is a weighted average across required skills, labelled **technical readiness** rather than "job ready".
+- Self-ratings 1–2 map to beginner, 3 to intermediate, and 4–5 to advanced before existing scoring discounts unverified skills.
+- Claimed skills are worth a discounted level value until verified by valid assessment history.
+- The existing calculated value must be presented as **Coverage of Required Skills Verified**, with required, assessed, demonstrated, and not-yet-demonstrated counts shown alongside it.
+- The coverage metric is not yet renamed in application UI. Until that documentation/UI update is implemented in a later coding phase, avoid treating the current label or number as placement or job readiness.
+- Seed career weights remain unreviewed assumptions; the metric is not a hiring prediction.
 - Score history is retained so improvement can be shown.
 
-## AI usage and safeguards
+## AI safeguards
 
-- API keys stay on the server; the browser never receives them.
-- Resume text is stripped of emails, phone numbers, and URLs before any provider call.
-- AI output is constrained to the known skill taxonomy and validated before use.
-- The AI never decides correctness, scores, gap categories, roadmap order, or lesson traces.
-- Every AI route has a deterministic fallback that is clearly labelled in the UI.
+Credentials remain server-side and every provider response is schema-validated. Resume text is sanitized. Dynamic teaching has no hardcoded lesson fallback. The MDN connector does not accept arbitrary URLs; provider and source rate limits produce explicit retryable errors. Only concise learning assessment summaries are persisted; submitted answer text and retrieved excerpts are not added to browser progress.
 
 ## Limitations (current and planned MVP)
 
@@ -149,21 +193,27 @@ The scoring constants and rules are defined in `src/lib/scoring.js` during Phase
 - There is no control group, so improvement events show association, not causation.
 - Regex-based PII removal cannot reliably remove names.
 - `localStorage` is per browser and device; there is no account sync in the MVP.
+- Browser `localStorage` is not encrypted and must not contain secrets or sensitive personal information.
 - Career skill weights are documented assumptions pending job-posting analysis.
-- "Technical readiness" is not a claim of job readiness.
+- The initial learning connector supports JavaScript topics from MDN only; absence of relevant source material is reported rather than filled with invented citations.
+- The first visualization frames are AI-generated illustrations, not actual execution traces. No arbitrary code is run.
+- In-memory caches and rate limits are per-process and are not globally effective on serverless deployments.
+- "Coverage of Required Skills Verified" is not a claim of job readiness.
 
 ## Future work
 
-Database and accounts, adaptive testing, a code execution sandbox, live debugger traces for Java and C++, language-specific visualizers, spaced repetition, job-posting weight analysis, a pilot study, and a full UI redesign. See [`docs/FUTURE_WORK.md`](docs/FUTURE_WORK.md).
+More official sources and languages, broader concepts, real execution traces using an approved isolated engine, shared cache/rate-limit infrastructure, accounts/database architecture, a learning-effectiveness pilot, and UI redesign. See [`docs/FUTURE_WORK.md`](docs/FUTURE_WORK.md).
 
 ## Documentation
 
 - [`docs/REQUIREMENTS.md`](docs/REQUIREMENTS.md) — rubric checklist and file paths
 - [`docs/DECISIONS.md`](docs/DECISIONS.md) — architectural decisions and assumptions
 - [`docs/PROGRESS.md`](docs/PROGRESS.md) — phase-by-phase build progress
+- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — state, persistence, API, and security flow
+- [`docs/AI_TEACHING_ARCHITECTURE.md`](docs/AI_TEACHING_ARCHITECTURE.md) — source retrieval, dynamic teaching, adaptation, and visualization design
 - [`docs/CONTENT_REVIEW.md`](docs/CONTENT_REVIEW.md) — generated content awaiting review
 - [`docs/FUTURE_WORK.md`](docs/FUTURE_WORK.md) — intentionally deferred scope
 
 ## Source of the problem statement
 
-The assessment requires either an InPulse Portal problem statement or an original build inspired by a Product Hunt product. **This choice is still pending confirmation** and is tracked in [`docs/DECISIONS.md`](docs/DECISIONS.md). The implementation is original and does not copy an existing product.
+SkillGraph is being developed as an independent product concept, as recorded in [`docs/DECISIONS.md`](docs/DECISIONS.md). The implementation is original and does not copy an existing product.
