@@ -2,10 +2,16 @@
 
 import { useEffect, useState } from "react";
 import ArrayVisualizer from "./ArrayVisualizer.jsx";
+import CodeSyncPanel from "./CodeSyncPanel.jsx";
 import ExecutionControls from "./ExecutionControls.jsx";
 import GraphVisualizer from "./GraphVisualizer.jsx";
+import HashTableVisualizer from "./HashTableVisualizer.jsx";
 import LinkedListVisualizer from "./LinkedListVisualizer.jsx";
+import MemoryFlowVisualizer from "./MemoryFlowVisualizer.jsx";
+import OopDiagramVisualizer from "./OopDiagramVisualizer.jsx";
 import SortingVisualizer from "./SortingVisualizer.jsx";
+import SystemFlowVisualizer from "./SystemFlowVisualizer.jsx";
+import TableSqlVisualizer from "./TableSqlVisualizer.jsx";
 import TreeVisualizer from "./TreeVisualizer.jsx";
 import VariableInspector from "./VariableInspector.jsx";
 
@@ -41,6 +47,7 @@ export default function VisualizationRenderer({
 }) {
   const [frameIndex, setFrameIndex] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
+  const [loop, setLoop] = useState(false);
   const [speedMs, setSpeedMs] = useState(1200);
   const totalFrames = visualization?.frames?.length || 0;
 
@@ -49,6 +56,7 @@ export default function VisualizationRenderer({
     const timer = setInterval(() => {
       setFrameIndex((prev) => {
         if (prev >= totalFrames - 1) {
+          if (loop) return 0;
           setIsPlaying(false);
           return prev;
         }
@@ -56,14 +64,17 @@ export default function VisualizationRenderer({
       });
     }, speedMs);
     return () => clearInterval(timer);
-  }, [isPlaying, totalFrames, speedMs]);
+  }, [isPlaying, totalFrames, speedMs, loop]);
 
   if (!totalFrames) return null;
 
   const safeIndex = Math.min(frameIndex, totalFrames - 1);
   const frame = visualization.frames[safeIndex];
+  const previousVariables = safeIndex > 0 ? visualization.frames[safeIndex - 1]?.variables || null : null;
+  const sourceCode = visualization.sourceCode || frame.sourceCode || "";
   const type = visualization.type || "array";
   const isRealTrace = traceKind === "controlled-interpreter";
+  const isDeterministicDemo = traceKind === "deterministic-demo";
 
   function handleTogglePlay() {
     if (isPlaying) {
@@ -74,6 +85,27 @@ export default function VisualizationRenderer({
       setFrameIndex(0);
     }
     setIsPlaying(true);
+  }
+
+  function handleKeyDown(event) {
+    const tag = event.target?.tagName;
+    if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+    if (event.code === "Space") {
+      event.preventDefault();
+      handleTogglePlay();
+    } else if (event.key === "ArrowLeft") {
+      event.preventDefault();
+      setIsPlaying(false);
+      setFrameIndex((index) => Math.max(0, index - 1));
+    } else if (event.key === "ArrowRight") {
+      event.preventDefault();
+      setIsPlaying(false);
+      setFrameIndex((index) => Math.min(totalFrames - 1, index + 1));
+    } else if (event.key === "r" || event.key === "R") {
+      event.preventDefault();
+      setIsPlaying(false);
+      setFrameIndex(0);
+    }
   }
 
   function renderPrimitive() {
@@ -107,6 +139,29 @@ export default function VisualizationRenderer({
             activeIndexes={frame.activeIndexes}
           />
         );
+      case "memory-flow":
+        return (
+          <MemoryFlowVisualizer
+            items={frame.items}
+            activeIndexes={frame.activeIndexes}
+            variables={frame.variables}
+          />
+        );
+      case "hash-table":
+        return <HashTableVisualizer items={frame.items} activeIndexes={frame.activeIndexes} />;
+      case "sql-table":
+        return <TableSqlVisualizer items={frame.items} activeIndexes={frame.activeIndexes} />;
+      case "oop":
+        return (
+          <OopDiagramVisualizer
+            nodes={frame.nodes}
+            edges={frame.edges}
+            items={frame.items}
+            activeIndexes={frame.activeIndexes}
+          />
+        );
+      case "system-flow":
+        return <SystemFlowVisualizer items={frame.items} activeIndexes={frame.activeIndexes} />;
       default:
         return (
           <ArrayVisualizer
@@ -120,17 +175,26 @@ export default function VisualizationRenderer({
 
   return (
     <section
-      aria-label={isRealTrace ? "Controlled execution trace" : "Illustrative visualization"}
-      className="space-y-4 rounded-xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-950"
+      tabIndex={0}
+      onKeyDown={handleKeyDown}
+      aria-label={isRealTrace ? "Controlled execution trace" : "Interactive visualization"}
+      className="space-y-4 rounded-xl border border-zinc-200 bg-white p-5 focus:outline-none focus:ring-2 focus:ring-zinc-400 dark:border-zinc-800 dark:bg-zinc-950"
     >
       <div>
         <h2 className="font-semibold">
-          {isRealTrace ? "Controlled execution trace" : "Illustrative state visualization"} ({type})
+          {isRealTrace
+            ? "Controlled execution trace"
+            : isDeterministicDemo
+              ? "Deterministic concept walkthrough"
+              : "Illustrative state visualization"}{" "}
+          ({type})
         </h2>
         <p className="mt-1 text-xs text-amber-800 dark:text-amber-400">
           {isRealTrace
             ? "Generated by SkillGraph's controlled JavaScript subset interpreter (bounded steps, no arbitrary server execution)."
-            : "AI-generated teaching illustration; it is not the result of program execution."}
+            : isDeterministicDemo
+              ? "Deterministic step-by-step concept visualization with synchronized pseudocode or code."
+              : "AI-generated teaching illustration; it is not the result of program execution."}
         </p>
       </div>
 
@@ -141,16 +205,44 @@ export default function VisualizationRenderer({
         {frame.explanation ? (
           <p className="text-xs text-zinc-600 dark:text-zinc-400">{frame.explanation}</p>
         ) : null}
-        {renderPrimitive()}
-        <VariableInspector variables={frame.variables} output={frame.output} />
+        {sourceCode ? (
+          <div className="grid gap-4 lg:grid-cols-2">
+            <CodeSyncPanel sourceCode={sourceCode} activeLine={frame.line ?? null} />
+            <div className="space-y-3">
+              {renderPrimitive()}
+              <VariableInspector
+                variables={frame.variables}
+                previousVariables={previousVariables}
+                callStack={frame.callStack || []}
+                output={frame.output}
+              />
+            </div>
+          </div>
+        ) : (
+          <>
+            {renderPrimitive()}
+            <VariableInspector
+              variables={frame.variables}
+              previousVariables={previousVariables}
+              callStack={frame.callStack || []}
+              output={frame.output}
+            />
+          </>
+        )}
       </div>
 
       <ExecutionControls
         currentIndex={safeIndex}
         totalFrames={totalFrames}
         isPlaying={isPlaying}
+        loop={loop}
         speedMs={speedMs}
+        onToggleLoop={() => setLoop((prev) => !prev)}
         onSpeedChange={setSpeedMs}
+        onSeek={(idx) => {
+          setIsPlaying(false);
+          setFrameIndex(idx);
+        }}
         onTogglePlay={handleTogglePlay}
         onReset={() => {
           setIsPlaying(false);

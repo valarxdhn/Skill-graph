@@ -387,8 +387,10 @@ function LearnTutorContent() {
       });
       setTraceVisualization({
         type: "trace",
+        sourceCode: traceCode,
         frames: trace.events.map((ev) => ({
           label: `Line ${ev.line}: ${ev.operation}`,
+          line: ev.line,
           variables: ev.variables,
           items: Object.values(ev.dataStructures)[0] || [],
           activeIndexes: [],

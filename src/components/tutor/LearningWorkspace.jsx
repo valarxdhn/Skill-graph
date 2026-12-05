@@ -6,6 +6,7 @@ import {
   buildDeterministicDemo,
   getTopicVisualPresets,
 } from "../../lib/visualization/deterministicSteppers.js";
+import { getConceptVisualisation } from "../../lib/visualization/conceptRegistry.js";
 import EmptyState from "../common/EmptyState.jsx";
 import StatusMessage from "../common/StatusMessage.jsx";
 import VisualizationRenderer from "../visualization/VisualizationRenderer.jsx";
@@ -81,11 +82,13 @@ export default function LearningWorkspace({
   const [activeTab, setActiveTab] = useState("learn");
   const [selectedAlgoPreset, setSelectedAlgoPreset] = useState(null);
 
+  const conceptViz = getConceptVisualisation(topic);
   const visualPresets = getTopicVisualPresets(topic);
-  const activeAlgoPreset = visualPresets.presets.some((p) => p.id === selectedAlgoPreset)
-    ? selectedAlgoPreset
-    : visualPresets.defaultPresetId;
-  const deterministicViz = buildDeterministicDemo(activeAlgoPreset);
+  const activeAlgoPreset =
+    selectedAlgoPreset && visualPresets.presets.some((p) => p.id === selectedAlgoPreset)
+      ? selectedAlgoPreset
+      : null;
+  const deterministicViz = activeAlgoPreset ? buildDeterministicDemo(activeAlgoPreset) : null;
   const codePresets = getTopicCodePresets(topic);
 
   return (
@@ -421,12 +424,25 @@ export default function LearningWorkspace({
           <section className="space-y-4 rounded-2xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-950">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h2 className="text-base font-semibold">Deterministic Algorithm Visualiser</h2>
+                <h2 className="text-base font-semibold">
+                  {activeAlgoPreset ? "Deterministic Algorithm Visualiser" : conceptViz.title}
+                </h2>
                 <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                  State transitions are computed deterministically in application code.
+                  State transitions are computed deterministically with synchronized code and memory diffs.
                 </p>
               </div>
               <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => setSelectedAlgoPreset(null)}
+                  className={`rounded-lg px-3 py-1.5 text-xs font-medium ${
+                    activeAlgoPreset === null
+                      ? "bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900"
+                      : "border border-zinc-200 dark:border-zinc-800"
+                  }`}
+                >
+                  Topic Concept
+                </button>
                 {visualPresets.presets.map((opt) => (
                   <button
                     key={opt.id}
@@ -443,11 +459,25 @@ export default function LearningWorkspace({
                 ))}
               </div>
             </div>
-            <VisualizationRenderer
-              key={`${topic}-${activeAlgoPreset}`}
-              visualization={deterministicViz}
-              traceKind="controlled-interpreter"
-            />
+            {activeAlgoPreset ? (
+              <VisualizationRenderer
+                key={`${topic}-${activeAlgoPreset}`}
+                visualization={deterministicViz}
+                traceKind="controlled-interpreter"
+              />
+            ) : conceptViz.supported ? (
+              <VisualizationRenderer
+                key={`${topic}-concept-${conceptViz.conceptId}`}
+                visualization={conceptViz.visualization}
+                traceKind={conceptViz.traceKind}
+              />
+            ) : (
+              <StatusMessage
+                variant="info"
+                title={`Visualization not yet available for ${conceptViz.title}`}
+                message={conceptViz.reason}
+              />
+            )}
           </section>
         </div>
       ) : null}

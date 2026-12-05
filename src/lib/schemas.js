@@ -132,7 +132,13 @@ export const VisualizationInstructionSchema = z
       "dp",
       "variables",
       "trace",
+      "memory-flow",
+      "hash-table",
+      "sql-table",
+      "oop",
+      "system-flow",
     ]),
+    sourceCode: z.string().max(4000).optional(),
     frames: z
       .array(
         z
@@ -164,6 +170,8 @@ export const VisualizationInstructionSchema = z
               .max(24)
               .optional(),
             explanation: z.string().max(300).optional(),
+            line: z.number().int().min(1).max(200).nullable().optional(),
+            callStack: z.array(z.string().max(120)).max(16).optional(),
             completed: z.boolean().optional(),
             output: z.string().max(200).default(""),
           })
