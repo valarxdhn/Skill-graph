@@ -227,7 +227,83 @@ export const GeneratedLessonSchema = z
       .min(1)
       .max(3),
     assessmentPrompt: z.string().trim().min(10).max(400),
+    sections: z
+      .array(
+        z
+          .object({
+            title: z.string().trim().min(1).max(120),
+            explanation: z.string().trim().min(1).max(1200),
+            codeExample: z.string().max(800).optional(),
+            codeLanguage: z.string().max(40).optional(),
+            lineExplanations: z
+              .array(
+                z
+                  .object({
+                    line: z.number().int().min(1),
+                    explanation: z.string().trim().min(1).max(240),
+                  })
+                  .strict()
+              )
+              .max(20)
+              .optional(),
+          })
+          .strict()
+      )
+      .max(5)
+      .optional(),
     visualization: VisualizationInstructionSchema,
+  })
+  .strict();
+
+export const DynamicQuizQuestionSchema = z
+  .object({
+    id: z.string().trim().min(1).max(60),
+    type: z.enum(["mcq", "conceptual", "output-prediction", "code-reading", "problem-solving"]),
+    difficulty: LearningLevelSchema,
+    prompt: z.string().trim().min(5).max(500),
+    codeSnippet: z.string().max(600).optional(),
+    options: z.array(z.string().trim().min(1).max(200)).min(2).max(4).optional(),
+    correctAnswer: z.string().trim().min(1).max(600),
+    explanation: z.string().trim().min(5).max(600),
+    hint: z.string().trim().min(1).max(240),
+    concept: z.string().trim().min(1).max(120),
+  })
+  .strict();
+
+export const GeneratedQuizSchema = z
+  .object({
+    topic: z.string().trim().min(1).max(120),
+    difficulty: LearningLevelSchema,
+    questions: z.array(DynamicQuizQuestionSchema).min(2).max(5),
+  })
+  .strict();
+
+export const DynamicQuizRequestSchema = z
+  .object({
+    topic: z.string().trim().min(3).max(120),
+    language: z.literal("javascript"),
+    difficulty: LearningLevelSchema,
+    lesson: GeneratedLessonSchema,
+  })
+  .strict();
+
+export const DynamicQuizScoreRequestSchema = z
+  .object({
+    quizId: z.string().trim().min(1).max(120),
+    topic: z.string().trim().min(3).max(120),
+    difficulty: LearningLevelSchema,
+    answers: z
+      .array(
+        z
+          .object({
+            questionId: z.string().trim().min(1).max(60),
+            answer: z.string().max(2000),
+          })
+          .strict()
+      )
+      .min(1)
+      .max(5),
+    history: z.array(LearningHistoryRecordSchema).max(5).default([]),
   })
   .strict();
 
@@ -267,9 +343,86 @@ export const RetrievedSourceSchema = z
   })
   .strict();
 
+export const SourceChatRequestSchema = z
+  .object({
+    topic: z.string().trim().min(3).max(120),
+    subject: z.string().trim().max(80).optional(),
+    question: z.string().trim().min(2).max(1000),
+    lessonTitle: z.string().trim().max(120).optional(),
+    lessonExplanation: z.string().trim().max(3000).optional(),
+    sources: z
+      .array(
+        z.object({
+          title: z.string().max(200),
+          url: z.string().url().max(1000),
+          excerpt: z.string().max(4000),
+        })
+      )
+      .max(4)
+      .default([]),
+    conversation: z
+      .array(
+        z.object({
+          role: z.enum(["student", "tutor"]),
+          text: z.string().max(1200),
+        })
+      )
+      .max(8)
+      .default([]),
+  })
+  .strict();
+
+export const SourceChatResponseSchema = z
+  .object({
+    answer: z.string().trim().min(1).max(2000),
+    groundedInSources: z.boolean(),
+    citations: z.array(z.string().max(240)).max(5),
+    sourceNote: z.string().trim().min(1).max(300),
+  })
+  .strict();
+
+export const LearningSessionSchema = z
+  .object({
+    id: z.string().min(1).max(80),
+    subject: z.string().min(1).max(80),
+    topic: z.string().min(1).max(120),
+    title: z.string().min(1).max(140),
+    level: LearningLevelSchema,
+    bookmarked: z.boolean().default(false),
+    usedAnalogies: z.array(z.string().max(120)).max(8).default([]),
+    savedExplanations: z.array(z.string().max(600)).max(5).default([]),
+    createdAt: z.string().datetime(),
+    updatedAt: z.string().datetime(),
+  })
+  .strict();
+
+export const MicroConceptVideoRequestSchema = z
+  .object({
+    subject: z.string().trim().min(1).max(80).default("Computer Science"),
+    lessonTitle: z.string().trim().max(120).default(""),
+    conceptTitle: z.string().trim().min(2).max(140),
+    conceptExplanation: z.string().trim().min(10).max(1500),
+    learnerLevel: LearningLevelSchema.default("beginner"),
+    example: z.string().trim().max(400).optional(),
+    regenerate: z.boolean().default(false),
+  })
+  .strict();
+
+export const TeachingModeSchema = z.enum([
+  "beginner",
+  "conceptual",
+  "visual",
+  "code",
+  "practice",
+  "revision",
+]);
+
 export const TeachingRequestSchema = z
   .object({
     topic: z.string().trim().min(3).max(120),
+    subject: z.string().trim().min(2).max(80).optional(),
+    mode: TeachingModeSchema.optional(),
+    avoidAnalogies: z.array(z.string().max(120)).max(5).optional(),
     language: z.literal("javascript"),
     learnerLevel: LearningLevelSchema,
     knownConcepts: z.array(z.string().trim().min(1).max(80)).max(12),
@@ -469,6 +622,7 @@ export const AppProgressSchema = z
     roadmapTaskIds: RoadmapTaskIdsSchema,
     completedRoadmapTaskIds: RoadmapTaskIdsSchema,
     learningHistory: z.array(LearningHistoryRecordSchema).max(50).default([]),
+    learningSessions: z.array(LearningSessionSchema).max(20).optional(),
     studentModel: StudentModelSchema.optional(),
   })
   .strict()

@@ -14,6 +14,7 @@ import skills from "../data/skills.json";
 import {
   CareerSelectionSchema,
   LearningHistoryRecordSchema,
+  LearningSessionSchema,
   RoadmapTaskIdsSchema,
   SkillIdSchema,
   SkillProgressUpdateSchema,
@@ -191,6 +192,37 @@ export function appReducer(state, action) {
               misconceptions: action.record.misconceptions || [],
               at: action.record.at,
             }
+          ),
+        },
+      };
+    case "learning/save-session": {
+      const existing = state.progress.learningSessions || [];
+      const filtered = existing.filter((s) => s.id !== action.session.id);
+      return {
+        ...state,
+        progress: {
+          ...state.progress,
+          learningSessions: [action.session, ...filtered].slice(0, 20),
+        },
+      };
+    }
+    case "learning/toggle-bookmark":
+      return {
+        ...state,
+        progress: {
+          ...state.progress,
+          learningSessions: (state.progress.learningSessions || []).map((s) =>
+            s.id === action.sessionId ? { ...s, bookmarked: !s.bookmarked, updatedAt: action.at } : s
+          ),
+        },
+      };
+    case "learning/rename-session":
+      return {
+        ...state,
+        progress: {
+          ...state.progress,
+          learningSessions: (state.progress.learningSessions || []).map((s) =>
+            s.id === action.sessionId ? { ...s, title: action.title, updatedAt: action.at } : s
           ),
         },
       };
@@ -426,6 +458,37 @@ export function AppProvider({ children }) {
     [hydrated]
   );
 
+  const saveLearningSession = useCallback(
+    (session) => {
+      requireHydrated(hydrated);
+      const validSession = parseOrThrow(
+        LearningSessionSchema,
+        session,
+        "Learning session could not be saved"
+      );
+      dispatch({ type: "learning/save-session", session: validSession });
+    },
+    [hydrated]
+  );
+
+  const toggleSessionBookmark = useCallback(
+    (sessionId) => {
+      requireHydrated(hydrated);
+      dispatch({ type: "learning/toggle-bookmark", sessionId, at: new Date().toISOString() });
+    },
+    [hydrated]
+  );
+
+  const renameLearningSession = useCallback(
+    (sessionId, title) => {
+      requireHydrated(hydrated);
+      const cleanTitle = String(title || "").trim().slice(0, 140);
+      if (!cleanTitle) throw new Error("Session title cannot be empty.");
+      dispatch({ type: "learning/rename-session", sessionId, title: cleanTitle, at: new Date().toISOString() });
+    },
+    [hydrated]
+  );
+
   const resetAppData = useCallback(() => {
     requireHydrated(hydrated);
     skipNextSave.current = true;
@@ -454,6 +517,9 @@ export function AppProvider({ children }) {
       setRoadmapTasks,
       completeRoadmapTask,
       recordLearningAssessment,
+      saveLearningSession,
+      toggleSessionBookmark,
+      renameLearningSession,
       resetAppData,
     }),
     [
@@ -469,6 +535,9 @@ export function AppProvider({ children }) {
       setRoadmapTasks,
       completeRoadmapTask,
       recordLearningAssessment,
+      saveLearningSession,
+      toggleSessionBookmark,
+      renameLearningSession,
       resetAppData,
     ]
   );

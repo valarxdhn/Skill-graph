@@ -176,6 +176,16 @@ structured output, timeouts, source outages, and provider/source rate limits are
 errors. Unlike resume extraction and career-roadmap text, teaching does not return a
 hardcoded lesson when AI is unavailable.
 
+## Dynamic lesson quizzes
+
+### `POST /api/teach/quiz`
+
+Generates 2–5 lesson-aligned questions (`mcq`, `conceptual`, `output-prediction`, `code-reading`, `problem-solving`) via the configured AI provider, stores the answer key server-side under `quizId`, and returns only public question fields (`id`, `type`, `difficulty`, `prompt`, `codeSnippet`, `options`, `hint`, `concept`).
+
+### `POST /api/teach/quiz/score`
+
+Accepts `{ quizId, topic, difficulty, answers, history }`, evaluates objective questions deterministically and open-ended responses semantically, returns per-question feedback/explanations, and computes advancement recommendations.
+
 ## Controlled execution trace
 
 ### `POST /api/trace`

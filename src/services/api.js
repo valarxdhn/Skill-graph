@@ -1,10 +1,18 @@
 export class ApiError extends Error {
-  constructor(message, { code = "API_ERROR", status = 0 } = {}) {
+  constructor(message, { code = "API_ERROR", status = 0, retryAfterSeconds = null } = {}) {
     super(message);
     this.name = "ApiError";
     this.code = code;
     this.status = status;
+    this.retryAfterSeconds = retryAfterSeconds;
   }
+}
+
+function parseRetryAfter(response) {
+  const raw = response.headers?.get?.("retry-after");
+  if (!raw) return null;
+  const num = Number(raw);
+  return Number.isFinite(num) && num > 0 ? Math.ceil(num) : null;
 }
 
 async function requestData(path) {
@@ -34,6 +42,7 @@ async function requestData(path) {
       {
         code: payload?.error?.code || "API_ERROR",
         status: response.status,
+        retryAfterSeconds: parseRetryAfter(response),
       }
     );
   }
@@ -69,6 +78,7 @@ async function postData(path, body) {
     throw new ApiError(payload?.error?.message || "SkillGraph could not score this assessment.", {
       code: payload?.error?.code || "API_ERROR",
       status: response.status,
+      retryAfterSeconds: parseRetryAfter(response),
     });
   }
   return payload.data;
@@ -124,4 +134,24 @@ export function searchLearningSources(topic, language = "javascript") {
 
 export function runControlledTrace({ code, language = "javascript", maxSteps = 100 }) {
   return postData("/api/trace", { code, language, maxSteps });
+}
+
+export function generateDynamicQuiz(input) {
+  return postData("/api/teach/quiz", input);
+}
+
+export function scoreDynamicQuiz(input) {
+  return postData("/api/teach/quiz/score", input);
+}
+
+export function askLessonFollowUp(input) {
+  return postData("/api/teach/chat", input);
+}
+
+export function startConceptVideo(input) {
+  return postData("/api/teach/video", input);
+}
+
+export function getConceptVideoStatus(jobId) {
+  return requestData(`/api/teach/video/${encodeURIComponent(jobId)}?mode=status`);
 }

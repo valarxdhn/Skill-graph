@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { VisualizationInstructionSchema } from "../src/lib/schemas.js";
 import { executeControlledTrace } from "../src/lib/trace/traceEngine.js";
+import { getTopicCodePresets } from "../src/lib/trace/topicPresets.js";
+import {
+  buildDeterministicDemo,
+  getTopicVisualPresets,
+} from "../src/lib/visualization/deterministicSteppers.js";
 import { POST as tracePost } from "../src/app/api/trace/route.js";
 
 describe("controlled trace engine and visualization schemas", () => {
@@ -57,5 +62,50 @@ describe("controlled trace engine and visualization schemas", () => {
       ],
     });
     expect(parsed.success).toBe(true);
+  });
+
+  it("executes topic-aware Linked List, Stack, Tree, Sorting, and arbitrary presets in controlled trace", () => {
+    const ll = getTopicCodePresets("Linked Lists");
+    expect(ll.presets.map((p) => p.label)).toEqual([
+      "Traverse List",
+      "Insert at Head",
+      "Reverse List",
+    ]);
+    for (const preset of ll.presets) {
+      const trace = executeControlledTrace(preset.code, { maxSteps: 100 });
+      expect(trace.totalSteps).toBeGreaterThan(0);
+      expect(trace.output.length).toBeGreaterThan(0);
+    }
+
+    const stackTrace = executeControlledTrace(getTopicCodePresets("Stacks").defaultCode);
+    expect(stackTrace.output).toEqual(["30", "2"]);
+
+    const treeTrace = executeControlledTrace(getTopicCodePresets("Binary Trees").defaultCode);
+    expect(treeTrace.output).toEqual(["15"]);
+
+    const sortTrace = executeControlledTrace(getTopicCodePresets("Sorting").defaultCode, {
+      maxSteps: 120,
+    });
+    expect(sortTrace.output).toEqual(["[1, 2, 4, 5]"]);
+
+    const customTopic = getTopicCodePresets("Hash Tables");
+    expect(customTopic.defaultCode).toContain("Hash Tables");
+    const customTrace = executeControlledTrace(customTopic.defaultCode);
+    expect(customTrace.output[0]).toBe("Hash Tables");
+  });
+
+  it("returns topic-matched deterministic visualiser presets and frames", () => {
+    const llVisual = getTopicVisualPresets("Linked Lists");
+    expect(llVisual.defaultPresetId).toBe("linked-list-traverse");
+    expect(buildDeterministicDemo(llVisual.defaultPresetId).type).toBe("linked-list");
+
+    const stackVisual = getTopicVisualPresets("Stacks");
+    expect(buildDeterministicDemo(stackVisual.defaultPresetId).type).toBe("stack");
+
+    const treeVisual = getTopicVisualPresets("Binary Trees");
+    expect(buildDeterministicDemo(treeVisual.defaultPresetId).type).toBe("tree");
+
+    const sortVisual = getTopicVisualPresets("Sorting");
+    expect(buildDeterministicDemo(sortVisual.defaultPresetId).type).toBe("sorting");
   });
 });

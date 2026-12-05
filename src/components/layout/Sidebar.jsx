@@ -1,0 +1,157 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import {
+  BarChartIcon,
+  BookOpenIcon,
+  BriefcaseIcon,
+  ChevronLeftIcon,
+  CompassIcon,
+  DashboardIcon,
+  LayersIcon,
+  MapIcon,
+  SkillGraphLogo,
+  TargetIcon,
+  UserIcon,
+  XIcon,
+} from "../common/Icons.jsx";
+
+export const SIDEBAR_SECTIONS = [
+  {
+    label: "Learning",
+    items: [
+      { href: "/dashboard", label: "Dashboard", icon: DashboardIcon },
+      { href: "/learn", label: "AI Tutor", icon: BookOpenIcon },
+      { href: "/explore", label: "Explore Concepts", icon: CompassIcon },
+    ],
+  },
+  {
+    label: "Skills",
+    items: [
+      { href: "/skills", label: "My Skills", icon: LayersIcon },
+      { href: "/analysis", label: "Skill Gap Analysis", icon: TargetIcon },
+      { href: "/roadmap", label: "Learning Roadmap", icon: MapIcon },
+    ],
+  },
+  {
+    label: "Career",
+    items: [{ href: "/careers", label: "Career Explorer", icon: BriefcaseIcon }],
+  },
+  {
+    label: "Personal",
+    items: [
+      { href: "/analytics", label: "Progress & Analytics", icon: BarChartIcon },
+      { href: "/profile", label: "Profile & Settings", icon: UserIcon },
+    ],
+  },
+];
+
+function SidebarNavContent({ collapsed, onNavigate }) {
+  const pathname = usePathname();
+
+  return (
+    <nav aria-label="Application navigation" className="flex-1 space-y-5 overflow-y-auto px-3 py-4">
+      {SIDEBAR_SECTIONS.map((section) => (
+        <div key={section.label} className="space-y-1">
+          {!collapsed ? (
+            <p className="px-2.5 text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+              {section.label}
+            </p>
+          ) : null}
+          <ul className="space-y-0.5">
+            {section.items.map((item) => {
+              const Icon = item.icon;
+              const active =
+                pathname === item.href ||
+                (item.href === "/skills" && pathname.startsWith("/assessment/"));
+              return (
+                <li key={item.href}>
+                  <Link
+                    href={item.href}
+                    onClick={onNavigate}
+                    aria-current={active ? "page" : undefined}
+                    title={collapsed ? item.label : undefined}
+                    className={`flex min-h-10 items-center gap-3 rounded-lg px-2.5 py-2 text-sm font-medium transition-colors ${
+                      active
+                        ? "bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900"
+                        : "text-zinc-700 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-900"
+                    }`}
+                  >
+                    <Icon className="h-4 w-4" />
+                    {!collapsed ? <span className="truncate">{item.label}</span> : null}
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      ))}
+    </nav>
+  );
+}
+
+export default function Sidebar({ collapsed, onToggleCollapse, mobileOpen, onCloseMobile }) {
+  return (
+    <>
+      <aside
+        className={`hidden shrink-0 flex-col border-r border-zinc-200 bg-white transition-all duration-200 dark:border-zinc-800 dark:bg-zinc-950 lg:flex ${
+          collapsed ? "w-16" : "w-64"
+        }`}
+      >
+        <div className="flex h-16 items-center justify-between border-b border-zinc-200 px-3 dark:border-zinc-800">
+          <Link href="/" className="flex items-center gap-2.5 overflow-hidden px-1">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900">
+              <SkillGraphLogo className="h-4 w-4" />
+            </span>
+            {!collapsed ? (
+              <div className="min-w-0">
+                <span className="block truncate text-sm font-semibold tracking-tight">SkillGraph</span>
+                <span className="block truncate text-[11px] text-zinc-500 dark:text-zinc-400">
+                  Adaptive CSE Teacher
+                </span>
+              </div>
+            ) : null}
+          </Link>
+          <button
+            type="button"
+            onClick={onToggleCollapse}
+            aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+            className="rounded-md p-1.5 text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-900 dark:hover:text-zinc-100"
+          >
+            <ChevronLeftIcon className={`h-4 w-4 transition-transform ${collapsed ? "rotate-180" : ""}`} />
+          </button>
+        </div>
+        <SidebarNavContent collapsed={collapsed} />
+      </aside>
+
+      {mobileOpen ? (
+        <div className="fixed inset-0 z-50 flex lg:hidden" role="dialog" aria-modal="true" aria-label="Mobile navigation">
+          <div className="fixed inset-0 bg-zinc-950/40" onClick={onCloseMobile} />
+          <div className="relative flex w-72 max-w-[85vw] flex-col border-r border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-950">
+            <div className="flex h-16 items-center justify-between border-b border-zinc-200 px-4 dark:border-zinc-800">
+              <Link href="/" onClick={onCloseMobile} className="flex items-center gap-2.5">
+                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900">
+                  <SkillGraphLogo className="h-4 w-4" />
+                </span>
+                <div>
+                  <span className="block text-sm font-semibold">SkillGraph</span>
+                  <span className="block text-[11px] text-zinc-500 dark:text-zinc-400">Adaptive CSE Teacher</span>
+                </div>
+              </Link>
+              <button
+                type="button"
+                onClick={onCloseMobile}
+                aria-label="Close navigation menu"
+                className="rounded-md p-1.5 text-zinc-500 hover:bg-zinc-100 dark:text-zinc-400 dark:hover:bg-zinc-900"
+              >
+                <XIcon className="h-5 w-5" />
+              </button>
+            </div>
+            <SidebarNavContent collapsed={false} onNavigate={onCloseMobile} />
+          </div>
+        </div>
+      ) : null}
+    </>
+  );
+}

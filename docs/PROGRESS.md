@@ -3,13 +3,11 @@
 ## Current status (updated after dynamic teaching implementation)
 
 The original numbered phases and prior phase reports below are historical records; they do
-not describe the current full product status. Phases 0–6 remain implemented. A dynamic
-AI-teaching vertical slice is also implemented at `/learn` and in `/api/knowledge`,
-`/api/teach`, and `/api/teach/feedback`. It retrieves official MDN JavaScript documentation,
-attributes and freshness-tracks sources, generates strict-schema lessons and feedback with
-the configured provider, adapts requested depth using persisted mastery summaries, and
-renders validated illustrative visualizations. No lesson is substituted when source/AI
-generation fails.
+not describe the current full product status. Phases 0–6 remain implemented, along with the
+modular Knowledge Engine (`src/lib/knowledge/`), Teaching Engine (`src/lib/teaching/`),
+Controlled JS Trace Engine (`src/lib/trace/`), Persistence interfaces (`src/lib/persistence/`),
+and the SaaS UI/UX transformation (`AppShell`, `Sidebar`, `Topbar`, `/dashboard`, `/learn`,
+`/explore`, `/analytics`, and redesigned `/`).
 
 The current connector is JavaScript/MDN only. Visual frames are not actual program execution.
 Source caches and request limits are process-local. Final validation for this resumed task

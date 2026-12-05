@@ -181,8 +181,10 @@ export function generateAdaptiveRecommendations({ studentModel, gapAnalysis = nu
     }
   }
 
-  if (gapAnalysis?.priorityOrder?.length) {
-    for (const skillId of gapAnalysis.priorityOrder.slice(0, 5)) {
+  if (Array.isArray(gapAnalysis?.prioritySkills) && gapAnalysis.prioritySkills.length > 0) {
+    for (const item of gapAnalysis.prioritySkills.slice(0, 5)) {
+      const skillId = typeof item === "string" ? item : item?.skillId;
+      if (!skillId) continue;
       const alreadyListed = recommendations.some((r) => r.skillId === skillId);
       if (!alreadyListed) {
         recommendations.push({

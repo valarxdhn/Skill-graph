@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 
 const responseCache = new Map();
+const inFlightRequests = new Map();
 const CACHE_TTL_MS = 30 * 60 * 1000;
 const CACHE_LIMIT = 100;
 
@@ -15,15 +16,22 @@ export class AIProviderError extends Error {
 }
 
 function stripJsonFences(text) {
-  return String(text || "")
+  const trimmed = String(text || "")
     .trim()
     .replace(/^```(?:json)?\s*/i, "")
     .replace(/\s*```$/, "")
     .trim();
+  if (trimmed.startsWith("{") && trimmed.endsWith("}")) return trimmed;
+  const firstBrace = trimmed.indexOf("{");
+  const lastBrace = trimmed.lastIndexOf("}");
+  if (firstBrace !== -1 && lastBrace > firstBrace) {
+    return trimmed.slice(firstBrace, lastBrace + 1);
+  }
+  return trimmed;
 }
 
 function getRetryAfter(response) {
-  const header = response.headers.get("retry-after");
+  const header = response.headers?.get?.("retry-after");
   if (!header) return null;
   const seconds = Number(header);
   if (Number.isFinite(seconds)) return Math.max(1, Math.min(3600, seconds));
@@ -33,8 +41,26 @@ function getRetryAfter(response) {
     : Math.max(1, Math.min(3600, Math.ceil((retryAt - Date.now()) / 1000)));
 }
 
+function sleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
 async function providerResponse(response, provider) {
   if (response.ok) return response;
+  if (response.status === 401 || response.status === 403) {
+    throw new AIProviderError(
+      "AI_AUTH_FAILED",
+      `${provider} authentication failed. Check server API credentials.`,
+      { status: 502 }
+    );
+  }
+  if (response.status === 404) {
+    throw new AIProviderError(
+      "AI_MODEL_UNAVAILABLE",
+      `${provider} model was not found or is unavailable.`,
+      { status: 502 }
+    );
+  }
   if (response.status === 429) {
     throw new AIProviderError(
       "AI_RATE_LIMITED",
@@ -79,35 +105,85 @@ function resolveModelForTask(provider, task = "general") {
     visualization_generation: process.env.AI_MODEL_VISUALIZATION,
   };
   if (taskEnvMap[task]) return taskEnvMap[task];
-  if (provider === "gemini") return process.env.GEMINI_MODEL || "gemini-2.5-flash";
+  if (provider === "openrouter") return process.env.OPENROUTER_MODEL || null;
+  if (provider === "gemini") return process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
   if (provider === "openai") return process.env.OPENAI_MODEL || "gpt-4o-mini";
   return process.env.OLLAMA_MODEL || "llama3.1";
 }
 
+function resolveFallbackModel(provider, primaryModel) {
+  const candidate =
+    provider === "gemini"
+      ? process.env.GEMINI_FALLBACK_MODEL
+      : provider === "openrouter"
+        ? process.env.OPENROUTER_FALLBACK_MODEL
+        : provider === "openai"
+          ? process.env.OPENAI_FALLBACK_MODEL
+          : null;
+  if (!candidate || candidate === primaryModel) return null;
+  return candidate;
+}
+
+function getApiKeyForProvider(provider) {
+  if (provider === "openrouter") return process.env.OPENROUTER_API_KEY;
+  if (provider === "openai") return process.env.OPENAI_API_KEY;
+  if (provider === "gemini") return process.env.GEMINI_API_KEY;
+  return "local";
+}
+
 export function checkProviderAvailability(task = "general") {
   const provider = (process.env.AI_PROVIDER || "gemini").toLowerCase();
-  if (!["gemini", "openai", "ollama"].includes(provider)) {
+  if (!["gemini", "openai", "ollama", "openrouter"].includes(provider)) {
     return { configured: false, provider, model: null, reason: "invalid-provider" };
   }
-  const hasKey =
-    provider === "openai"
-      ? Boolean(process.env.OPENAI_API_KEY)
-      : provider === "gemini"
-        ? Boolean(process.env.GEMINI_API_KEY)
-        : true;
+  const hasKey = Boolean(getApiKeyForProvider(provider));
+  const model = resolveModelForTask(provider, task);
+  const reason = !hasKey ? "no-key" : !model ? "no-model" : null;
   return {
-    configured: hasKey,
+    configured: hasKey && Boolean(model),
     provider,
-    model: resolveModelForTask(provider, task),
-    reason: hasKey ? null : "no-key",
+    model,
+    reason,
   };
 }
 
-async function callProvider(provider, apiKey, model, system, prompt, timeoutMs) {
+function maxTokensForTask(task) {
+  return task === "lesson_generation" ? 2048 : 1024;
+}
+
+async function callProvider(provider, apiKey, model, system, prompt, timeoutMs, maxTokens) {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), timeoutMs);
 
   try {
+    if (provider === "openrouter") {
+      const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${apiKey}`,
+          "Content-Type": "application/json",
+          "HTTP-Referer": process.env.OPENROUTER_SITE_URL || "http://localhost:3000",
+          "X-Title": "SkillGraph",
+        },
+        body: JSON.stringify({
+          model,
+          max_tokens: maxTokens,
+          messages: [
+            { role: "system", content: `${system}\nReturn only valid JSON.` },
+            { role: "user", content: prompt },
+          ],
+          response_format: { type: "json_object" },
+        }),
+        signal: controller.signal,
+      });
+      await providerResponse(response, "OpenRouter");
+      const payload = await response.json();
+      return {
+        text: payload?.choices?.[0]?.message?.content || "",
+        usage: payload?.usage || null,
+      };
+    }
+
     if (provider === "openai") {
       const response = await fetch("https://api.openai.com/v1/chat/completions", {
         method: "POST",
@@ -117,6 +193,7 @@ async function callProvider(provider, apiKey, model, system, prompt, timeoutMs) 
         },
         body: JSON.stringify({
           model: model || "gpt-4o-mini",
+          max_tokens: maxTokens,
           messages: [
             { role: "system", content: `${system}\nReturn only valid JSON.` },
             { role: "user", content: prompt },
@@ -127,7 +204,10 @@ async function callProvider(provider, apiKey, model, system, prompt, timeoutMs) 
       });
       await providerResponse(response, "OpenAI");
       const payload = await response.json();
-      return payload?.choices?.[0]?.message?.content || "";
+      return {
+        text: payload?.choices?.[0]?.message?.content || "",
+        usage: payload?.usage || null,
+      };
     }
 
     if (provider === "ollama") {
@@ -148,11 +228,15 @@ async function callProvider(provider, apiKey, model, system, prompt, timeoutMs) 
       });
       await providerResponse(response, "Ollama");
       const payload = await response.json();
-      return payload?.message?.content || "";
+      return {
+        text: payload?.message?.content || "",
+        usage: null,
+      };
     }
 
+    // Native Google Gemini API (x-goog-api-key header, never OAuth Bearer)
     const response = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model || "gemini-2.5-flash")}:generateContent`,
+      `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model || "gemini-3.5-flash-lite")}:generateContent`,
       {
         method: "POST",
         headers: {
@@ -162,14 +246,26 @@ async function callProvider(provider, apiKey, model, system, prompt, timeoutMs) 
         body: JSON.stringify({
           systemInstruction: { parts: [{ text: system }] },
           contents: [{ role: "user", parts: [{ text: prompt }] }],
-          generationConfig: { responseMimeType: "application/json" },
+          generationConfig: {
+            responseMimeType: "application/json",
+            maxOutputTokens: maxTokens,
+          },
         }),
         signal: controller.signal,
       }
     );
     await providerResponse(response, "Gemini");
     const payload = await response.json();
-    return payload?.candidates?.[0]?.content?.parts?.map((part) => part.text || "").join("") || "";
+    const text =
+      payload?.candidates?.[0]?.content?.parts?.map((part) => part.text || "").join("") || "";
+    const usage = payload?.usageMetadata
+      ? {
+          promptTokens: payload.usageMetadata.promptTokenCount ?? null,
+          completionTokens: payload.usageMetadata.candidatesTokenCount ?? null,
+          totalTokens: payload.usageMetadata.totalTokenCount ?? null,
+        }
+      : null;
+    return { text, usage };
   } catch (error) {
     if (error instanceof AIProviderError) throw error;
     if (error?.name === "AbortError") {
@@ -197,9 +293,54 @@ function rememberResponse(key, data) {
   }
 }
 
+async function executeWithModel({ provider, apiKey, model, system, prompt, schema, timeoutMs, maxTokens }) {
+  let transientRetries = 0;
+  const maxTransientRetries = 2;
+
+  for (let jsonAttempt = 0; jsonAttempt < 2; ) {
+    let response;
+    try {
+      response = await callProvider(provider, apiKey, model, system, prompt, timeoutMs, maxTokens);
+    } catch (error) {
+      const isTransient =
+        (error.code === "AI_RATE_LIMITED" &&
+          (error.retryAfterSeconds === null || error.retryAfterSeconds <= 2)) ||
+        error.code === "AI_PROVIDER_UNAVAILABLE";
+
+      if (isTransient && transientRetries < maxTransientRetries) {
+        transientRetries += 1;
+        const baseWait = error.retryAfterSeconds ? error.retryAfterSeconds * 1000 : 250 * 2 ** (transientRetries - 1);
+        const jitter = Math.floor(Math.random() * 150);
+        await sleep(Math.min(2500, baseWait + jitter));
+        continue;
+      }
+      return {
+        ok: false,
+        reason: error.code,
+        status: error.status,
+        retryAfterSeconds: error.retryAfterSeconds ?? null,
+      };
+    }
+
+    jsonAttempt += 1;
+    let parsed;
+    try {
+      parsed = JSON.parse(stripJsonFences(response.text));
+    } catch {
+      continue;
+    }
+    const result = schema.safeParse(parsed);
+    if (!result.success) continue;
+
+    return { ok: true, data: result.data, usage: response.usage };
+  }
+
+  return { ok: false, reason: "AI_INVALID_OUTPUT", status: 502, retryAfterSeconds: null };
+}
+
 /**
  * Generate provider output validated by a Zod schema.
- * The cache key is hashed so prompts and learner input are not retained as Map keys.
+ * Deduplicates concurrent identical requests and caches validated responses by SHA-256 key.
  */
 export async function generateJSON({
   system,
@@ -207,27 +348,26 @@ export async function generateJSON({
   schema,
   cacheKey,
   task = "general",
-  timeoutMs = 15000,
+  timeoutMs = 30000,
 }) {
   const provider = (process.env.AI_PROVIDER || "gemini").toLowerCase();
-  if (!["gemini", "openai", "ollama"].includes(provider)) {
+  if (!["gemini", "openai", "ollama", "openrouter"].includes(provider)) {
     return { data: null, usedFallback: true, reason: "invalid-provider" };
   }
   if (!schema || typeof schema.safeParse !== "function") {
     return { data: null, usedFallback: true, reason: "invalid-schema" };
   }
 
-  const apiKey =
-    provider === "openai"
-      ? process.env.OPENAI_API_KEY
-      : provider === "gemini"
-        ? process.env.GEMINI_API_KEY
-        : "local";
+  const apiKey = getApiKeyForProvider(provider);
   if (!apiKey) {
     return { data: null, usedFallback: true, reason: "no-key" };
   }
 
   const model = resolveModelForTask(provider, task);
+  if (!model) {
+    return { data: null, usedFallback: true, reason: "no-model" };
+  }
+
   const cacheInput = cacheKey || `${task}:${system}:${prompt}`;
   const key = cacheKeyFor(`${provider}:${model}`, cacheInput);
   const cached = responseCache.get(key);
@@ -236,36 +376,89 @@ export async function generateJSON({
   }
   if (cached) responseCache.delete(key);
 
-  for (let attempt = 0; attempt < 2; attempt += 1) {
-    let raw;
-    try {
-      raw = await callProvider(provider, apiKey, model, system, prompt, timeoutMs);
-    } catch (error) {
+  if (inFlightRequests.has(key)) {
+    return inFlightRequests.get(key);
+  }
+
+  const maxTokens = maxTokensForTask(task);
+  const pending = (async () => {
+    const primary = await executeWithModel({
+      provider,
+      apiKey,
+      model,
+      system,
+      prompt,
+      schema,
+      timeoutMs,
+      maxTokens,
+    });
+
+    if (primary.ok) {
+      rememberResponse(key, primary.data);
       return {
-        data: null,
-        usedFallback: true,
-        reason: error.code,
-        status: error.status,
-        retryAfterSeconds: error.retryAfterSeconds,
+        data: primary.data,
+        usedFallback: false,
+        cached: false,
+        provider,
+        model,
+        usage: primary.usage,
       };
     }
 
-    let parsed;
-    try {
-      parsed = JSON.parse(stripJsonFences(raw));
-    } catch {
-      continue;
+    const fallbackModel = resolveFallbackModel(provider, model);
+    if (
+      fallbackModel &&
+      ["AI_RATE_LIMITED", "AI_PROVIDER_UNAVAILABLE", "AI_MODEL_UNAVAILABLE"].includes(primary.reason)
+    ) {
+      const secondary = await executeWithModel({
+        provider,
+        apiKey,
+        model: fallbackModel,
+        system,
+        prompt,
+        schema,
+        timeoutMs,
+        maxTokens,
+      });
+      if (secondary.ok) {
+        rememberResponse(key, secondary.data);
+        return {
+          data: secondary.data,
+          usedFallback: false,
+          cached: false,
+          provider,
+          model: fallbackModel,
+          fallbackModelUsed: fallbackModel,
+          usage: secondary.usage,
+        };
+      }
+      return {
+        data: null,
+        usedFallback: true,
+        reason: secondary.reason,
+        status: secondary.status,
+        retryAfterSeconds: secondary.retryAfterSeconds,
+      };
     }
-    const result = schema.safeParse(parsed);
-    if (!result.success) continue;
 
-    rememberResponse(key, result.data);
-    return { data: result.data, usedFallback: false, cached: false, provider, model };
+    return {
+      data: null,
+      usedFallback: true,
+      reason: primary.reason,
+      status: primary.status,
+      retryAfterSeconds: primary.retryAfterSeconds,
+    };
+  })();
+
+  inFlightRequests.set(key, pending);
+  try {
+    return await pending;
+  } finally {
+    inFlightRequests.delete(key);
   }
-
-  return { data: null, usedFallback: true, reason: "AI_INVALID_OUTPUT", status: 502 };
 }
 
 export function clearAIResponseCache() {
   responseCache.clear();
+  inFlightRequests.clear();
 }

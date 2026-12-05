@@ -6,7 +6,10 @@ function getClientKey(request) {
   return request.headers.get("x-real-ip") || forwarded || "unknown";
 }
 
-export function checkRequestLimit(request, scope, { limit = 12, windowMs = 60000 } = {}) {
+export function checkRequestLimit(request, scope, options = {}) {
+  const envLimit = Number(process.env.AI_RATE_LIMIT_PER_MIN);
+  const defaultLimit = Number.isInteger(envLimit) && envLimit > 0 ? envLimit : 12;
+  const { limit = defaultLimit, windowMs = 60000 } = options;
   const now = Date.now();
   const key = `${scope}:${getClientKey(request)}`;
   const current = buckets.get(key);

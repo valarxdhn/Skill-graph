@@ -1,0 +1,879 @@
+"use client";
+
+import { useState } from "react";
+import { getTopicCodePresets } from "../../lib/trace/topicPresets.js";
+import {
+  buildDeterministicDemo,
+  getTopicVisualPresets,
+} from "../../lib/visualization/deterministicSteppers.js";
+import EmptyState from "../common/EmptyState.jsx";
+import StatusMessage from "../common/StatusMessage.jsx";
+import VisualizationRenderer from "../visualization/VisualizationRenderer.jsx";
+import { ChevronLeftIcon } from "../common/Icons.jsx";
+import ConceptVideoPanel from "./ConceptVideoPanel.jsx";
+
+const TABS = [
+  { id: "learn", label: "Learn" },
+  { id: "visualise", label: "Visualise" },
+  { id: "trace", label: "Code Lab & Trace" },
+  { id: "practice", label: "Practice" },
+  { id: "quiz", label: "Quiz" },
+  { id: "chat", label: "Ask AI" },
+  { id: "sources", label: "Sources" },
+  { id: "progress", label: "Progress" },
+];
+
+const LEVELS = ["beginner", "intermediate", "advanced"];
+
+const ADAPT_ACTIONS = [
+  { mode: "beginner", label: "Explain more simply" },
+  { mode: "conceptual", label: "Give another example" },
+  { mode: "visual", label: "Show visually" },
+  { mode: "code", label: "Explain line by line" },
+  { mode: "revision", label: "Revise this topic" },
+];
+
+const CHAT_SUGGESTIONS = [
+  "Explain this concept simply",
+  "Give a simpler example",
+  "Why does this code work?",
+  "Compare this with a related concept",
+];
+
+export default function LearningWorkspace({
+  subject,
+  topic,
+  learnerLevel,
+  onChangeLevel,
+  lesson,
+  lessonMeta,
+  sources = [],
+  activeSession,
+  modelTopic,
+  loading,
+  action,
+  error,
+  retryCountdown,
+  notice,
+  onBackToSubject,
+  onGenerateLesson,
+  onSearchSources,
+  onToggleBookmark,
+  answer,
+  onAnswerChange,
+  onSubmitExplanation,
+  feedback,
+  quiz,
+  quizAnswers,
+  onQuizAnswerChange,
+  onGenerateQuiz,
+  onSubmitQuiz,
+  quizResult,
+  chatHistory,
+  chatInput,
+  onChatInputChange,
+  onSubmitChat,
+  traceCode,
+  onTraceCodeChange,
+  onRunTrace,
+  traceVisualization,
+}) {
+  const [activeTab, setActiveTab] = useState("learn");
+  const [selectedAlgoPreset, setSelectedAlgoPreset] = useState(null);
+
+  const visualPresets = getTopicVisualPresets(topic);
+  const activeAlgoPreset = visualPresets.presets.some((p) => p.id === selectedAlgoPreset)
+    ? selectedAlgoPreset
+    : visualPresets.defaultPresetId;
+  const deterministicViz = buildDeterministicDemo(activeAlgoPreset);
+  const codePresets = getTopicCodePresets(topic);
+
+  return (
+    <div className="space-y-6">
+      {/* Workspace Header */}
+      <header className="space-y-4 rounded-2xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-950 sm:p-6">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <button
+            type="button"
+            onClick={onBackToSubject}
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"
+          >
+            <ChevronLeftIcon className="h-4 w-4" />
+            {subject.subject}
+          </button>
+
+          <div className="flex flex-wrap items-center gap-2">
+            {modelTopic ? (
+              <span className="rounded-full border border-zinc-200 px-2.5 py-1 text-xs font-medium dark:border-zinc-800">
+                {modelTopic.masteryState}
+              </span>
+            ) : null}
+            {activeSession ? (
+              <button
+                type="button"
+                onClick={() => onToggleBookmark(activeSession.id)}
+                className="rounded-lg border border-zinc-300 px-3 py-1.5 text-xs font-medium hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-900"
+              >
+                {activeSession.bookmarked ? "Bookmarked" : "Bookmark"}
+              </button>
+            ) : null}
+          </div>
+        </div>
+
+        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+          <div>
+            <p className="text-xs font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+              {subject.subject} · Active Topic
+            </p>
+            <h1 className="mt-1 text-2xl font-semibold tracking-tight">{topic}</h1>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <select
+              value={learnerLevel}
+              onChange={(e) => onChangeLevel(e.target.value)}
+              aria-label="Difficulty level"
+              className="min-h-9 rounded-lg border border-zinc-300 bg-white px-2.5 py-1.5 text-xs dark:border-zinc-700 dark:bg-zinc-900"
+            >
+              {LEVELS.map((lv) => (
+                <option key={lv} value={lv}>
+                  {lv[0].toUpperCase() + lv.slice(1)}
+                </option>
+              ))}
+            </select>
+            <button
+              type="button"
+              disabled={loading || retryCountdown > 0}
+              onClick={() => onGenerateLesson()}
+              className="min-h-9 rounded-lg bg-zinc-900 px-4 py-1.5 text-xs font-medium text-white hover:bg-zinc-800 disabled:opacity-50 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-200"
+            >
+              {loading && action === "lesson"
+                ? "Generating lesson..."
+                : lesson
+                  ? "Regenerate Lesson"
+                  : "Generate Lesson"}
+            </button>
+          </div>
+        </div>
+
+        {/* Horizontal Learning Mode Tabs */}
+        <nav
+          aria-label="Learning workspace modes"
+          className="flex gap-1 overflow-x-auto border-t border-zinc-200 pt-3 dark:border-zinc-800"
+        >
+          {TABS.map((tab) => {
+            const active = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setActiveTab(tab.id)}
+                aria-current={active ? "page" : undefined}
+                className={`shrink-0 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
+                  active
+                    ? "bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900"
+                    : "text-zinc-600 hover:bg-zinc-100 dark:text-zinc-400 dark:hover:bg-zinc-900"
+                }`}
+              >
+                {tab.label}
+              </button>
+            );
+          })}
+        </nav>
+      </header>
+
+      {/* Status & Error Banners */}
+      {error ? (
+        <StatusMessage variant="error">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <span>
+              {error}
+              {retryCountdown > 0 ? ` (Retry available in ${retryCountdown}s)` : ""}
+            </span>
+            <button
+              type="button"
+              disabled={loading || retryCountdown > 0}
+              onClick={() => onGenerateLesson()}
+              className="shrink-0 rounded border border-current px-2.5 py-1 text-xs font-medium disabled:opacity-50"
+            >
+              {retryCountdown > 0 ? `Wait ${retryCountdown}s` : "Retry"}
+            </button>
+          </div>
+        </StatusMessage>
+      ) : null}
+      {notice ? <StatusMessage variant="info">{notice}</StatusMessage> : null}
+
+      {/* TAB 1: LEARN */}
+      {activeTab === "learn" ? (
+        lesson ? (
+          <div className="space-y-6">
+            <div className="flex flex-wrap items-center gap-2 rounded-xl border border-zinc-200 bg-white p-3 dark:border-zinc-800 dark:bg-zinc-950">
+              <span className="text-xs font-semibold text-zinc-500 dark:text-zinc-400">
+                Adapt explanation:
+              </span>
+              {ADAPT_ACTIONS.map((item) => (
+                <button
+                  key={item.mode}
+                  type="button"
+                  disabled={loading || retryCountdown > 0}
+                  onClick={() => onGenerateLesson(item.mode)}
+                  className="rounded-md border border-zinc-200 px-2.5 py-1 text-xs font-medium hover:bg-zinc-100 disabled:opacity-50 dark:border-zinc-800 dark:hover:bg-zinc-900"
+                >
+                  {item.label}
+                </button>
+              ))}
+            </div>
+
+            <article className="mx-auto max-w-4xl space-y-6 rounded-2xl border border-zinc-200 bg-white p-6 dark:border-zinc-800 dark:bg-zinc-950 sm:p-8">
+              <div className="border-b border-zinc-200 pb-4 dark:border-zinc-800">
+                <p className="text-xs font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+                  Source-Grounded Lesson · {learnerLevel}
+                  {lessonMeta?.mode ? ` · ${lessonMeta.mode}` : ""}
+                </p>
+                <h2 className="mt-1 text-2xl font-semibold">{lesson.title}</h2>
+              </div>
+
+              {lessonMeta?.prerequisiteBridge?.length ? (
+                <div className="rounded-lg border border-zinc-200 bg-zinc-50 p-3.5 text-xs dark:border-zinc-800 dark:bg-zinc-900">
+                  <span className="font-semibold">Prerequisite bridge:</span>{" "}
+                  {lessonMeta.prerequisiteBridge.join(", ")}
+                </div>
+              ) : null}
+
+              <section className="space-y-2">
+                <h3 className="text-sm font-semibold">Learning Objectives</h3>
+                <ul className="list-disc space-y-1 pl-5 text-sm leading-6 text-zinc-700 dark:text-zinc-300">
+                  {lesson.objectives.map((item) => (
+                    <li key={item}>{item}</li>
+                  ))}
+                </ul>
+              </section>
+
+              <section className="space-y-2">
+                <h3 className="text-sm font-semibold">Concept Explanation</h3>
+                <p className="text-sm leading-7 text-zinc-800 dark:text-zinc-200">
+                  {lesson.explanation}
+                </p>
+                <ConceptVideoPanel
+                  subject={subject.subject}
+                  lessonTitle={lesson.title}
+                  conceptTitle={lesson.title}
+                  conceptExplanation={lesson.explanation}
+                  learnerLevel={learnerLevel}
+                  example={lesson.analogy}
+                  onAskAboutConcept={(conceptName) => {
+                    onChatInputChange(`Explain "${conceptName}" in more detail.`);
+                    setActiveTab("chat");
+                  }}
+                />
+              </section>
+
+              <section className="rounded-xl border border-zinc-200 bg-zinc-50 p-4 dark:border-zinc-800 dark:bg-zinc-900">
+                <h3 className="text-sm font-semibold">Real-World Analogy</h3>
+                <p className="mt-1 text-sm leading-6 text-zinc-700 dark:text-zinc-300">
+                  {lesson.analogy}
+                </p>
+              </section>
+
+              {lesson.sections?.length ? (
+                <section className="space-y-4">
+                  <h3 className="text-sm font-semibold">Code Examples & Line Walkthrough</h3>
+                  {lesson.sections.map((section) => (
+                    <div
+                      key={section.title}
+                      className="space-y-2.5 rounded-xl border border-zinc-200 p-4 dark:border-zinc-800"
+                    >
+                      <h4 className="text-sm font-semibold">{section.title}</h4>
+                      <p className="text-sm leading-6 text-zinc-700 dark:text-zinc-300">
+                        {section.explanation}
+                      </p>
+                      {section.codeExample ? (
+                        <pre className="overflow-x-auto rounded-lg border border-zinc-200 bg-zinc-50 p-3 font-mono text-xs dark:border-zinc-800 dark:bg-zinc-900">
+                          <code>{section.codeExample}</code>
+                        </pre>
+                      ) : null}
+                      {section.lineExplanations?.length ? (
+                        <ul className="space-y-1 text-xs text-zinc-600 dark:text-zinc-400">
+                          {section.lineExplanations.map((le) => (
+                            <li key={`${section.title}-L${le.line}`}>
+                              <span className="font-mono font-semibold">Line {le.line}:</span>{" "}
+                              {le.explanation}
+                            </li>
+                          ))}
+                        </ul>
+                      ) : null}
+                      <ConceptVideoPanel
+                        subject={subject.subject}
+                        lessonTitle={lesson.title}
+                        conceptTitle={section.title}
+                        conceptExplanation={section.explanation}
+                        learnerLevel={learnerLevel}
+                        onAskAboutConcept={(conceptName) => {
+                          onChatInputChange(`Explain "${conceptName}" in more detail.`);
+                          setActiveTab("chat");
+                        }}
+                      />
+                    </div>
+                  ))}
+                </section>
+              ) : null}
+
+              <section className="space-y-3">
+                <h3 className="text-sm font-semibold">Worked Examples</h3>
+                {lesson.examples.map((ex) => (
+                  <div
+                    key={ex.scenario}
+                    className="rounded-xl border border-zinc-200 p-4 text-sm dark:border-zinc-800"
+                  >
+                    <p className="font-medium">{ex.scenario}</p>
+                    <p className="mt-1 leading-6 text-zinc-600 dark:text-zinc-400">
+                      {ex.walkthrough}
+                    </p>
+                    <ConceptVideoPanel
+                      subject={subject.subject}
+                      lessonTitle={lesson.title}
+                      conceptTitle={ex.scenario}
+                      conceptExplanation={ex.walkthrough}
+                      learnerLevel={learnerLevel}
+                      example={ex.scenario}
+                      onAskAboutConcept={(conceptName) => {
+                        onChatInputChange(`Explain "${conceptName}" in more detail.`);
+                        setActiveTab("chat");
+                      }}
+                    />
+                  </div>
+                ))}
+              </section>
+
+              <section className="space-y-2">
+                <h3 className="text-sm font-semibold">Common Mistakes to Avoid</h3>
+                <ul className="space-y-2 text-sm">
+                  {lesson.commonMistakes.map((item) => (
+                    <li
+                      key={item.misconception}
+                      className="rounded-lg border border-zinc-200 p-3.5 dark:border-zinc-800"
+                    >
+                      <p className="font-medium">{item.misconception}</p>
+                      <p className="mt-1 text-xs text-zinc-600 dark:text-zinc-400">
+                        {item.correction}
+                      </p>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+
+              <div className="flex flex-wrap gap-3 border-t border-zinc-200 pt-4 dark:border-zinc-800">
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("visualise")}
+                  className="rounded-lg border border-zinc-300 px-4 py-2 text-xs font-medium hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-900"
+                >
+                  Open Visualisation
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("practice")}
+                  className="rounded-lg bg-zinc-900 px-4 py-2 text-xs font-medium text-white dark:bg-zinc-100 dark:text-zinc-900"
+                >
+                  Continue to Practice
+                </button>
+              </div>
+            </article>
+          </div>
+        ) : (
+          <div className="rounded-2xl border border-zinc-200 bg-white p-8 text-center dark:border-zinc-800 dark:bg-zinc-950">
+            <h2 className="text-lg font-semibold">Ready to learn {topic}?</h2>
+            <p className="mx-auto mt-2 max-w-lg text-sm text-zinc-600 dark:text-zinc-400">
+              Click <strong>Generate Lesson</strong> above to retrieve official MDN documentation and
+              create a personalized explanation, analogy, and visualization.
+            </p>
+            <div className="mt-5 flex flex-wrap justify-center gap-3">
+              <button
+                type="button"
+                disabled={loading || retryCountdown > 0}
+                onClick={() => onGenerateLesson()}
+                className="min-h-10 rounded-lg bg-zinc-900 px-5 py-2 text-sm font-medium text-white disabled:opacity-50 dark:bg-zinc-100 dark:text-zinc-900"
+              >
+                {loading && action === "lesson" ? "Generating lesson..." : "Generate Lesson"}
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab("visualise")}
+                className="min-h-10 rounded-lg border border-zinc-300 px-4 py-2 text-sm font-medium dark:border-zinc-700"
+              >
+                Explore Algorithm Visualiser
+              </button>
+            </div>
+          </div>
+        )
+      ) : null}
+
+      {/* TAB 2: VISUALISE */}
+      {activeTab === "visualise" ? (
+        <div className="space-y-6">
+          {lesson?.visualization ? (
+            <VisualizationRenderer
+              visualization={lesson.visualization}
+              traceKind="illustrative-not-executed"
+            />
+          ) : null}
+
+          <section className="space-y-4 rounded-2xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-950">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="text-base font-semibold">Deterministic Algorithm Visualiser</h2>
+                <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                  State transitions are computed deterministically in application code.
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {visualPresets.presets.map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => setSelectedAlgoPreset(opt.id)}
+                    className={`rounded-lg px-3 py-1.5 text-xs font-medium ${
+                      activeAlgoPreset === opt.id
+                        ? "bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900"
+                        : "border border-zinc-200 dark:border-zinc-800"
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <VisualizationRenderer
+              key={`${topic}-${activeAlgoPreset}`}
+              visualization={deterministicViz}
+              traceKind="controlled-interpreter"
+            />
+          </section>
+        </div>
+      ) : null}
+
+      {/* TAB 3: CODE LAB & TRACE */}
+      {activeTab === "trace" ? (
+        <div className="space-y-5 rounded-2xl border border-zinc-200 bg-white p-6 dark:border-zinc-800 dark:bg-zinc-950">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="text-base font-semibold">Code Lab & Controlled Execution Trace</h2>
+              <p className="text-xs text-zinc-600 dark:text-zinc-400">
+                Runs a bounded JavaScript subset (variables, loops, arrays, objects, functions, console.log)
+                without arbitrary server code execution.
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {codePresets.presets.map((preset) => (
+                <button
+                  key={preset.id}
+                  type="button"
+                  onClick={() => onTraceCodeChange(preset.code)}
+                  className="rounded-md border border-zinc-200 px-2.5 py-1 text-xs hover:bg-zinc-100 dark:border-zinc-800 dark:hover:bg-zinc-900"
+                >
+                  {preset.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <textarea
+            value={traceCode}
+            onChange={(e) => onTraceCodeChange(e.target.value)}
+            rows={7}
+            aria-label="JavaScript code editor"
+            className="w-full rounded-xl border border-zinc-300 bg-zinc-50 p-3.5 font-mono text-xs dark:border-zinc-700 dark:bg-zinc-900"
+          />
+
+          <div className="flex gap-2">
+            <button
+              type="button"
+              disabled={loading}
+              onClick={onRunTrace}
+              className="min-h-10 rounded-lg bg-zinc-900 px-4 py-2 text-sm font-medium text-white disabled:opacity-50 dark:bg-zinc-100 dark:text-zinc-900"
+            >
+              {loading && action === "trace" ? "Tracing..." : "Run & Step Trace"}
+            </button>
+          </div>
+
+          {traceVisualization ? (
+            <VisualizationRenderer
+              visualization={traceVisualization}
+              traceKind="controlled-interpreter"
+            />
+          ) : null}
+        </div>
+      ) : null}
+
+      {/* TAB 4: PRACTICE */}
+      {activeTab === "practice" ? (
+        lesson ? (
+          <div className="space-y-6">
+            <section className="space-y-3 rounded-2xl border border-zinc-200 bg-white p-6 dark:border-zinc-800 dark:bg-zinc-950">
+              <h2 className="text-base font-semibold">Guided Exercises</h2>
+              <ul className="space-y-3 text-sm">
+                {lesson.exercises.map((ex) => (
+                  <li
+                    key={ex.prompt}
+                    className="rounded-lg border border-zinc-200 p-4 dark:border-zinc-800"
+                  >
+                    <p>{ex.prompt}</p>
+                    <p className="mt-1.5 text-xs text-zinc-500 dark:text-zinc-400">
+                      Hint: {ex.hint}
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            </section>
+
+            <form
+              onSubmit={onSubmitExplanation}
+              className="space-y-3 rounded-2xl border border-zinc-200 bg-white p-6 dark:border-zinc-800 dark:bg-zinc-950"
+            >
+              <h2 className="text-base font-semibold">Conceptual Understanding Check</h2>
+              <p className="text-sm leading-6">{lesson.checkQuestion}</p>
+              <textarea
+                value={answer}
+                onChange={(e) => onAnswerChange(e.target.value)}
+                rows={4}
+                placeholder="Explain your reasoning in your own words..."
+                className="w-full rounded-lg border border-zinc-300 bg-white p-3 text-sm dark:border-zinc-700 dark:bg-zinc-900"
+                required
+                minLength={3}
+              />
+              <button
+                type="submit"
+                disabled={loading || answer.trim().length < 3}
+                className="min-h-10 rounded-lg bg-zinc-900 px-4 py-2 text-sm font-medium text-white disabled:opacity-50 dark:bg-zinc-100 dark:text-zinc-900"
+              >
+                {loading && action === "feedback" ? "Evaluating..." : "Submit Explanation"}
+              </button>
+            </form>
+
+            {feedback ? (
+              <section className="space-y-3 rounded-2xl border border-zinc-200 bg-white p-6 dark:border-zinc-800 dark:bg-zinc-950">
+                <div className="flex flex-wrap justify-between gap-2">
+                  <h2 className="text-base font-semibold">Teacher Feedback</h2>
+                  <span className="text-xs font-medium">
+                    Understanding: {feedback.understanding || feedback.masteryStatus} ·{" "}
+                    {feedback.masteryScore}%
+                  </span>
+                </div>
+                <p className="text-sm leading-6">{feedback.feedback}</p>
+                {feedback.masteryStatus !== "demonstrated" ? (
+                  <div className="rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950">
+                    <p className="font-semibold">Alternative explanation</p>
+                    <p className="mt-1">{feedback.alternativeExplanation}</p>
+                  </div>
+                ) : null}
+              </section>
+            ) : null}
+          </div>
+        ) : (
+          <EmptyState
+            title="Generate a lesson first"
+            description="Open the Learn tab and generate a lesson to unlock topic-aligned exercises and conceptual checks."
+          />
+        )
+      ) : null}
+
+      {/* TAB 5: QUIZ */}
+      {activeTab === "quiz" ? (
+        lesson ? (
+          <section className="space-y-4 rounded-2xl border border-zinc-200 bg-white p-6 dark:border-zinc-800 dark:bg-zinc-950">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 className="text-base font-semibold">Dynamic Lesson Quiz</h2>
+                <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                  Generated from your current lesson; answers are validated on the server.
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={loading || retryCountdown > 0}
+                onClick={onGenerateQuiz}
+                className="min-h-9 rounded-lg bg-zinc-900 px-3.5 py-1.5 text-xs font-medium text-white disabled:opacity-50 dark:bg-zinc-100 dark:text-zinc-900"
+              >
+                {loading && action === "quiz-gen"
+                  ? "Generating quiz..."
+                  : quiz
+                    ? "Regenerate Quiz"
+                    : "Generate Quiz"}
+              </button>
+            </div>
+
+            {quiz?.questions?.length ? (
+              <form onSubmit={onSubmitQuiz} className="space-y-4">
+                {quiz.questions.map((q, idx) => (
+                  <div
+                    key={q.id}
+                    className="space-y-2 rounded-xl border border-zinc-200 p-4 dark:border-zinc-800"
+                  >
+                    <p className="text-xs font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+                      Question {idx + 1} · {q.type} · {q.concept}
+                    </p>
+                    <p className="text-sm font-medium">{q.prompt}</p>
+                    {q.codeSnippet ? (
+                      <pre className="overflow-x-auto rounded border border-zinc-200 bg-zinc-50 p-2.5 font-mono text-xs dark:border-zinc-800 dark:bg-zinc-900">
+                        <code>{q.codeSnippet}</code>
+                      </pre>
+                    ) : null}
+                    {q.options?.length ? (
+                      <div className="space-y-1.5 pt-1">
+                        {q.options.map((opt) => (
+                          <label key={opt} className="flex items-center gap-2 text-sm">
+                            <input
+                              type="radio"
+                              name={`quiz-${q.id}`}
+                              value={opt}
+                              checked={quizAnswers[q.id] === opt}
+                              onChange={() => onQuizAnswerChange(q.id, opt)}
+                            />
+                            <span>{opt}</span>
+                          </label>
+                        ))}
+                      </div>
+                    ) : (
+                      <textarea
+                        rows={2}
+                        value={quizAnswers[q.id] || ""}
+                        onChange={(e) => onQuizAnswerChange(q.id, e.target.value)}
+                        placeholder="Type your answer..."
+                        className="w-full rounded-lg border border-zinc-300 bg-white p-2.5 text-sm dark:border-zinc-700 dark:bg-zinc-900"
+                      />
+                    )}
+                    <p className="text-xs text-zinc-500 dark:text-zinc-400">Hint: {q.hint}</p>
+                  </div>
+                ))}
+                <button
+                  type="submit"
+                  disabled={loading}
+                  className="min-h-10 rounded-lg bg-zinc-900 px-4 py-2 text-sm font-medium text-white disabled:opacity-50 dark:bg-zinc-100 dark:text-zinc-900"
+                >
+                  {loading && action === "quiz-score" ? "Evaluating..." : "Submit Quiz"}
+                </button>
+              </form>
+            ) : null}
+
+            {quizResult ? (
+              <div className="space-y-3 rounded-xl border border-zinc-200 bg-zinc-50 p-4 dark:border-zinc-800 dark:bg-zinc-900">
+                <p className="text-sm font-semibold">
+                  Score: {quizResult.correct}/{quizResult.total} ({quizResult.scorePercent}%) ·
+                  Understanding: {quizResult.understanding}
+                </p>
+                <p className="text-xs text-zinc-600 dark:text-zinc-400">
+                  Recommended action: {quizResult.recommendedAction} · Next level:{" "}
+                  {quizResult.nextLevel}
+                </p>
+                <ul className="space-y-2 text-xs">
+                  {quizResult.results.map((r) => (
+                    <li
+                      key={r.questionId}
+                      className="rounded border border-zinc-200 bg-white p-3 dark:border-zinc-800 dark:bg-zinc-950"
+                    >
+                      <p className="font-semibold">
+                        {r.concept}: {r.correct ? "Correct" : "Needs review"}
+                      </p>
+                      <p className="mt-1">{r.feedback}</p>
+                      <p className="mt-1 text-zinc-500 dark:text-zinc-400">
+                        Explanation: {r.explanation}
+                      </p>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
+          </section>
+        ) : (
+          <EmptyState
+            title="Generate a lesson first"
+            description="Open the Learn tab and generate a lesson to unlock a dynamically generated quiz."
+          />
+        )
+      ) : null}
+
+      {/* TAB 6: ASK AI */}
+      {activeTab === "chat" ? (
+        <section className="space-y-4 rounded-2xl border border-zinc-200 bg-white p-6 dark:border-zinc-800 dark:bg-zinc-950">
+          <div>
+            <h2 className="text-base font-semibold">Contextual AI Tutor Chat</h2>
+            <p className="text-xs text-zinc-500 dark:text-zinc-400">
+              Ask follow-up questions about {topic}. Answers cite retrieved sources when supported.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap gap-1.5">
+            {CHAT_SUGGESTIONS.map((prompt) => (
+              <button
+                key={prompt}
+                type="button"
+                onClick={() => onChatInputChange(prompt)}
+                className="rounded-md border border-zinc-200 px-2.5 py-1 text-xs hover:bg-zinc-100 dark:border-zinc-800 dark:hover:bg-zinc-900"
+              >
+                {prompt}
+              </button>
+            ))}
+          </div>
+
+          {chatHistory.length > 0 ? (
+            <ul className="space-y-3 text-sm">
+              {chatHistory.map((msg, idx) => (
+                <li
+                  key={idx}
+                  className={`rounded-xl border p-3.5 ${
+                    msg.role === "student"
+                      ? "border-zinc-200 bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-900"
+                      : "border-zinc-200 dark:border-zinc-800"
+                  }`}
+                >
+                  <p className="text-[11px] font-semibold uppercase text-zinc-500 dark:text-zinc-400">
+                    {msg.role === "student" ? "You" : "AI Tutor"}
+                  </p>
+                  <p className="mt-1 leading-6">{msg.text}</p>
+                  {msg.sourceNote ? (
+                    <p className="mt-1.5 text-[11px] text-zinc-500 dark:text-zinc-400">
+                      {msg.sourceNote}
+                    </p>
+                  ) : null}
+                </li>
+              ))}
+            </ul>
+          ) : null}
+
+          <form onSubmit={onSubmitChat} className="flex gap-2">
+            <input
+              value={chatInput}
+              onChange={(e) => onChatInputChange(e.target.value)}
+              placeholder={`Ask anything about ${topic}...`}
+              className="min-h-10 flex-1 rounded-lg border border-zinc-300 bg-white px-3 text-sm dark:border-zinc-700 dark:bg-zinc-900"
+            />
+            <button
+              type="submit"
+              disabled={loading || chatInput.trim().length < 2}
+              className="min-h-10 rounded-lg bg-zinc-900 px-4 text-sm font-medium text-white disabled:opacity-50 dark:bg-zinc-100 dark:text-zinc-900"
+            >
+              {loading && action === "chat" ? "Thinking..." : "Ask"}
+            </button>
+          </form>
+        </section>
+      ) : null}
+
+      {/* TAB 7: SOURCES */}
+      {activeTab === "sources" ? (
+        <div className="space-y-5">
+          <section className="space-y-3 rounded-2xl border border-zinc-200 bg-white p-6 dark:border-zinc-800 dark:bg-zinc-950">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-base font-semibold">Retrieved Official Sources</h2>
+              <button
+                type="button"
+                disabled={loading}
+                onClick={onSearchSources}
+                className="rounded-lg border border-zinc-300 px-3 py-1.5 text-xs font-medium hover:bg-zinc-100 disabled:opacity-50 dark:border-zinc-700 dark:hover:bg-zinc-900"
+              >
+                {loading && action === "sources" ? "Searching MDN..." : "Refresh MDN Sources"}
+              </button>
+            </div>
+            {sources.length > 0 ? (
+              <ul className="space-y-3">
+                {sources.map((src) => (
+                  <li
+                    key={src.contentHash}
+                    className="space-y-1 rounded-xl border border-zinc-200 p-4 dark:border-zinc-800"
+                  >
+                    <a
+                      href={src.url}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="text-sm font-semibold underline underline-offset-4"
+                    >
+                      {src.title}
+                    </a>
+                    <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                      {src.attribution} · {src.license} · {src.freshness}
+                    </p>
+                    <p className="text-xs leading-6 text-zinc-700 dark:text-zinc-300">
+                      {src.excerpt}
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <EmptyState
+                title="No live sources retrieved yet"
+                description="Click Refresh MDN Sources or generate a lesson to load attributed documentation."
+              />
+            )}
+          </section>
+
+          {subject.sources.length > 0 ? (
+            <section className="space-y-3 rounded-2xl border border-zinc-200 bg-white p-6 dark:border-zinc-800 dark:bg-zinc-950">
+              <h2 className="text-base font-semibold">Suggested Subject References</h2>
+              <ul className="grid gap-3 sm:grid-cols-2">
+                {subject.sources.map((src) => (
+                  <li
+                    key={src.sourceId}
+                    className="rounded-lg border border-zinc-200 p-3.5 text-xs dark:border-zinc-800"
+                  >
+                    <a
+                      href={src.url}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="font-semibold underline underline-offset-4"
+                    >
+                      {src.title}
+                    </a>
+                    <p className="mt-1 text-zinc-500 dark:text-zinc-400">
+                      {src.publisher} · {src.license}
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
+        </div>
+      ) : null}
+
+      {/* TAB 8: PROGRESS */}
+      {activeTab === "progress" ? (
+        <section className="space-y-4 rounded-2xl border border-zinc-200 bg-white p-6 dark:border-zinc-800 dark:bg-zinc-950">
+          <h2 className="text-base font-semibold">Topic Learning Evidence</h2>
+          {modelTopic ? (
+            <div className="space-y-4 text-sm">
+              <div className="grid gap-3 sm:grid-cols-3">
+                <div className="rounded-lg border border-zinc-200 p-3.5 dark:border-zinc-800">
+                  <p className="text-xs text-zinc-500 dark:text-zinc-400">Mastery State</p>
+                  <p className="mt-1 font-semibold">{modelTopic.masteryState}</p>
+                </div>
+                <div className="rounded-lg border border-zinc-200 p-3.5 dark:border-zinc-800">
+                  <p className="text-xs text-zinc-500 dark:text-zinc-400">Evaluated Attempts</p>
+                  <p className="mt-1 font-semibold">{modelTopic.attempts}</p>
+                </div>
+                <div className="rounded-lg border border-zinc-200 p-3.5 dark:border-zinc-800">
+                  <p className="text-xs text-zinc-500 dark:text-zinc-400">Revisions</p>
+                  <p className="mt-1 font-semibold">{modelTopic.revisionCount}</p>
+                </div>
+              </div>
+              {modelTopic.repeatedMisconceptions?.length ? (
+                <div className="rounded-lg border border-amber-300 bg-amber-50 p-4 text-xs text-amber-950">
+                  <p className="font-semibold">Repeated misconceptions to review:</p>
+                  <ul className="mt-1 list-disc pl-4">
+                    {modelTopic.repeatedMisconceptions.map((m) => (
+                      <li key={m.key}>
+                        {m.label} ({m.occurrences}x)
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ) : null}
+            </div>
+          ) : (
+            <EmptyState
+              title="No learning evidence recorded for this topic yet"
+              description="Complete a quiz or conceptual check in the Practice or Quiz tabs to record mastery evidence."
+            />
+          )}
+        </section>
+      ) : null}
+    </div>
+  );
+}

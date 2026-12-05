@@ -102,9 +102,13 @@ Profiles and skill records are stored in this browser through the existing versi
 
 | Variable | Required | Purpose |
 |---|---|---|
-| `AI_PROVIDER` | For generation | `gemini` (default), `openai`, or `ollama` |
-| `GEMINI_API_KEY` | If using Gemini | Server-side Gemini key |
-| `GEMINI_MODEL` | Optional | Gemini model identifier |
+| `AI_PROVIDER` | For generation | `gemini` (default), `openrouter`, `openai`, or `ollama` |
+| `GEMINI_API_KEY` | If using Gemini | Server-side Google Gemini API key (`x-goog-api-key`) |
+| `GEMINI_MODEL` | Optional | Gemini model identifier (default `gemini-3.5-flash-lite`) |
+| `GEMINI_FALLBACK_MODEL` | Optional | Secondary Gemini model used if primary hits rate limit/outage |
+| `OPENROUTER_API_KEY` | If using OpenRouter | Server-side OpenRouter API key |
+| `OPENROUTER_MODEL` | If using OpenRouter | OpenRouter model ID |
+| `OPENROUTER_FALLBACK_MODEL` | Optional | Secondary OpenRouter model used if primary hits rate limit/outage |
 | `OPENAI_API_KEY` | If using OpenAI | Server-side OpenAI key |
 | `OPENAI_MODEL` | Optional | OpenAI model identifier |
 | `OLLAMA_BASE_URL` | If using Ollama | Local Ollama endpoint |
@@ -134,6 +138,8 @@ Set the provider key in `.env.local` for lesson generation. Source retrieval its
 | `GET /api/knowledge?topic=...` | Search and retrieve allowlisted official documentation with attribution and cache metadata |
 | `POST /api/teach` | Generate a schema-validated lesson via the teaching orchestrator (`src/lib/teaching/`) |
 | `POST /api/teach/feedback` | Hybrid AI semantic + deterministic evaluation with repeated-misconception detection |
+| `POST /api/teach/quiz` | Generate lesson-aligned dynamic quiz questions (answers stripped on server) |
+| `POST /api/teach/quiz/score` | Evaluate submitted dynamic quiz answers (deterministic + AI semantic) |
 | `POST /api/trace` | Execute a bounded JavaScript subset in the controlled trace interpreter (`src/lib/trace/`) |
 
 Responses use `{ success, data, error }`. The client request wrapper is in `src/services/api.js`.

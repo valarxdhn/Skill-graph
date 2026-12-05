@@ -32,9 +32,13 @@ export async function POST(request) {
   }
 
   try {
-    const { topic, language, learnerLevel, knownConcepts, history } = parsed.data;
+    const { topic, subject, mode, avoidAnalogies, language, learnerLevel, knownConcepts, history } =
+      parsed.data;
     const { result, plan, sourceResult } = await orchestrateLesson({
       topic,
+      subject,
+      mode,
+      avoidAnalogies,
       language,
       learnerLevel,
       knownConcepts,

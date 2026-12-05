@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import ArrayVisualizer from "./ArrayVisualizer.jsx";
 import ExecutionControls from "./ExecutionControls.jsx";
 import GraphVisualizer from "./GraphVisualizer.jsx";
@@ -9,22 +9,79 @@ import SortingVisualizer from "./SortingVisualizer.jsx";
 import TreeVisualizer from "./TreeVisualizer.jsx";
 import VariableInspector from "./VariableInspector.jsx";
 
+function RecursionStackVisualizer({ items = [], activeIndexes = [] }) {
+  if (!items.length) return null;
+  const activeSet = new Set(activeIndexes);
+  return (
+    <div className="space-y-2" aria-label="Recursion call stack">
+      <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
+        Call Stack (top = active frame)
+      </p>
+      <ol className="flex flex-col-reverse gap-1.5">
+        {items.map((frameLabel, idx) => (
+          <li
+            key={`${idx}-${String(frameLabel)}`}
+            className={`rounded-lg border px-3 py-2 font-mono text-xs ${
+              activeSet.has(idx) || idx === items.length - 1
+                ? "border-zinc-900 bg-zinc-900 text-white dark:border-zinc-100 dark:bg-zinc-100 dark:text-zinc-900"
+                : "border-zinc-200 bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-900"
+            }`}
+          >
+            {String(frameLabel)}
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+}
+
 export default function VisualizationRenderer({
   visualization,
   traceKind = "illustrative-not-executed",
 }) {
   const [frameIndex, setFrameIndex] = useState(0);
-  if (!visualization?.frames?.length) return null;
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [speedMs, setSpeedMs] = useState(1200);
+  const totalFrames = visualization?.frames?.length || 0;
 
-  const safeIndex = Math.min(frameIndex, visualization.frames.length - 1);
+  useEffect(() => {
+    if (!isPlaying || totalFrames <= 1) return;
+    const timer = setInterval(() => {
+      setFrameIndex((prev) => {
+        if (prev >= totalFrames - 1) {
+          setIsPlaying(false);
+          return prev;
+        }
+        return prev + 1;
+      });
+    }, speedMs);
+    return () => clearInterval(timer);
+  }, [isPlaying, totalFrames, speedMs]);
+
+  if (!totalFrames) return null;
+
+  const safeIndex = Math.min(frameIndex, totalFrames - 1);
   const frame = visualization.frames[safeIndex];
   const type = visualization.type || "array";
   const isRealTrace = traceKind === "controlled-interpreter";
+
+  function handleTogglePlay() {
+    if (isPlaying) {
+      setIsPlaying(false);
+      return;
+    }
+    if (safeIndex >= totalFrames - 1) {
+      setFrameIndex(0);
+    }
+    setIsPlaying(true);
+  }
 
   function renderPrimitive() {
     switch (type) {
       case "sorting":
         return <SortingVisualizer items={frame.items} activeIndexes={frame.activeIndexes} />;
+      case "recursion":
+        return <RecursionStackVisualizer items={frame.items} activeIndexes={frame.activeIndexes} />;
       case "linked-list":
         return (
           <LinkedListVisualizer
@@ -79,7 +136,7 @@ export default function VisualizationRenderer({
 
       <div aria-live="polite" className="space-y-3">
         <p className="text-sm font-medium">
-          Frame {safeIndex + 1} of {visualization.frames.length}: {frame.label}
+          Frame {safeIndex + 1} of {totalFrames}: {frame.label}
         </p>
         {frame.explanation ? (
           <p className="text-xs text-zinc-600 dark:text-zinc-400">{frame.explanation}</p>
@@ -90,12 +147,23 @@ export default function VisualizationRenderer({
 
       <ExecutionControls
         currentIndex={safeIndex}
-        totalFrames={visualization.frames.length}
-        onReset={() => setFrameIndex(0)}
-        onPrevious={() => setFrameIndex((index) => Math.max(0, index - 1))}
-        onNext={() =>
-          setFrameIndex((index) => Math.min(visualization.frames.length - 1, index + 1))
-        }
+        totalFrames={totalFrames}
+        isPlaying={isPlaying}
+        speedMs={speedMs}
+        onSpeedChange={setSpeedMs}
+        onTogglePlay={handleTogglePlay}
+        onReset={() => {
+          setIsPlaying(false);
+          setFrameIndex(0);
+        }}
+        onPrevious={() => {
+          setIsPlaying(false);
+          setFrameIndex((index) => Math.max(0, index - 1));
+        }}
+        onNext={() => {
+          setIsPlaying(false);
+          setFrameIndex((index) => Math.min(totalFrames - 1, index + 1));
+        }}
       />
     </section>
   );

@@ -1,5 +1,7 @@
 const MAX_ARRAY_LENGTH = 50;
+const MAX_OBJECT_KEYS = 20;
 const MAX_CALL_DEPTH = 20;
+const FORBIDDEN_PROPS = new Set(["__proto__", "constructor", "prototype"]);
 
 export class TraceExecutionError extends Error {
   constructor(code, message, { line = null, status = 400 } = {}) {
@@ -11,9 +13,46 @@ export class TraceExecutionError extends Error {
   }
 }
 
-function cloneValue(val) {
-  if (Array.isArray(val)) return val.map(cloneValue);
+function cloneValue(val, seen = new WeakSet(), depth = 0) {
+  if (depth > 6) return "...";
+  if (Array.isArray(val)) return val.map((item) => cloneValue(item, seen, depth + 1));
+  if (val && typeof val === "object") {
+    if (seen.has(val)) return "[Circular]";
+    seen.add(val);
+    const out = {};
+    for (const [k, v] of Object.entries(val)) {
+      out[k] = cloneValue(v, seen, depth + 1);
+    }
+    return out;
+  }
   return val;
+}
+
+function formatVariableValue(val, seen = new WeakSet(), depth = 0) {
+  if (depth > 5) return "{...}";
+  if (Array.isArray(val)) return `[${val.map((v) => formatVariableValue(v, seen, depth + 1)).join(", ")}]`;
+  if (val && typeof val === "object") {
+    if (seen.has(val)) return "[Circular]";
+    seen.add(val);
+    const entries = Object.entries(val).map(
+      ([k, v]) => `${k}: ${formatVariableValue(v, seen, depth + 1)}`
+    );
+    return `{ ${entries.join(", ")} }`;
+  }
+  return val;
+}
+
+function extractLinkedListChain(node) {
+  const items = [];
+  const seen = new WeakSet();
+  let curr = node;
+  while (curr && typeof curr === "object" && !Array.isArray(curr) && "val" in curr && "next" in curr) {
+    if (seen.has(curr) || items.length >= 12) break;
+    seen.add(curr);
+    items.push(curr.val);
+    curr = curr.next;
+  }
+  return items.length > 0 ? items : null;
 }
 
 function snapshotScopes(scopes) {
@@ -24,7 +63,13 @@ function snapshotScopes(scopes) {
       if (value && typeof value === "object" && value.__fn) continue;
       if (Array.isArray(value)) {
         dataStructures[name] = cloneValue(value);
-        variables[name] = `[${value.join(", ")}]`;
+        variables[name] = formatVariableValue(value);
+      } else if (value && typeof value === "object") {
+        const listChain = extractLinkedListChain(value);
+        if (listChain && !dataStructures[name]) {
+          dataStructures[name] = listChain;
+        }
+        variables[name] = formatVariableValue(value);
       } else {
         variables[name] = value;
       }
@@ -102,7 +147,7 @@ function tokenize(code) {
       i += 2;
       continue;
     }
-    if ("+-*/%<>=!(){}[];,.".includes(ch)) {
+    if ("+-*/%<>=!(){}[];,.:".includes(ch)) {
       tokens.push({ type: "punct", value: ch, line });
       i += 1;
       continue;
@@ -374,6 +419,26 @@ function parseProgram(tokens) {
       expect("punct", "]");
       return { type: "Array", elements };
     }
+    if (match("punct", "{")) {
+      const properties = [];
+      while (peek() && peek().value !== "}") {
+        const keyTok = peek();
+        let key;
+        if (keyTok?.type === "ident" || keyTok?.type === "string") {
+          key = consume().value;
+        } else {
+          throw new TraceExecutionError("SYNTAX_ERROR", "Expected property name in object literal.", {
+            line: keyTok?.line || 1,
+          });
+        }
+        expect("punct", ":");
+        const value = parseExpression();
+        properties.push({ key, value });
+        if (!match("punct", ",")) break;
+      }
+      expect("punct", "}");
+      return { type: "Object", properties };
+    }
     if (match("punct", "(")) {
       const expr = parseExpression();
       expect("punct", ")");
@@ -446,6 +511,19 @@ export function runControlledJavaScript(code, { maxSteps = 100 } = {}) {
         }
         return node.elements.map((el) => evalExpr(el));
       }
+      case "Object": {
+        if (node.properties.length > MAX_OBJECT_KEYS) {
+          throw new TraceExecutionError("MEMORY_LIMIT", "Object key count exceeds controlled limit.");
+        }
+        const obj = {};
+        for (const prop of node.properties) {
+          if (FORBIDDEN_PROPS.has(prop.key)) {
+            throw new TraceExecutionError("UNSUPPORTED_PROPERTY", `Property '${prop.key}' is not permitted.`);
+          }
+          obj[prop.key] = evalExpr(prop.value);
+        }
+        return obj;
+      }
       case "Unary": {
         const val = evalExpr(node.argument);
         return node.op === "!" ? !val : -Number(val);
@@ -485,13 +563,20 @@ export function runControlledJavaScript(code, { maxSteps = 100 } = {}) {
       }
       case "Member": {
         const obj = evalExpr(node.object);
+        if (FORBIDDEN_PROPS.has(node.prop)) {
+          throw new TraceExecutionError("UNSUPPORTED_PROPERTY", `Property '.${node.prop}' is not permitted.`);
+        }
         if (obj?.__console && node.prop === "log") return { __consoleLog: true };
         if (Array.isArray(obj)) {
           if (node.prop === "length") return obj.length;
           if (node.prop === "push") return { __arrayMethod: "push", target: obj };
           if (node.prop === "pop") return { __arrayMethod: "pop", target: obj };
+          if (node.prop === "shift") return { __arrayMethod: "shift", target: obj };
         }
         if (typeof obj === "string" && node.prop === "length") return obj.length;
+        if (obj && typeof obj === "object" && !Array.isArray(obj)) {
+          return obj[node.prop];
+        }
         throw new TraceExecutionError("UNSUPPORTED_PROPERTY", `Property '.${node.prop}' is not supported.`);
       }
       case "Update": {
@@ -524,6 +609,14 @@ export function runControlledJavaScript(code, { maxSteps = 100 } = {}) {
           arr[idx] = value;
           return value;
         }
+        if (node.left.type === "Member") {
+          const obj = evalExpr(node.left.object);
+          if (!obj || typeof obj !== "object" || Array.isArray(obj) || FORBIDDEN_PROPS.has(node.left.prop)) {
+            throw new TraceExecutionError("UNSUPPORTED_PROPERTY", "Invalid object property assignment.");
+          }
+          obj[node.left.prop] = value;
+          return value;
+        }
         throw new TraceExecutionError("UNSUPPORTED_SYNTAX", "Unsupported assignment target.");
       }
       case "Call": {
@@ -541,6 +634,9 @@ export function runControlledJavaScript(code, { maxSteps = 100 } = {}) {
         }
         if (callee?.__arrayMethod === "pop") {
           return callee.target.pop();
+        }
+        if (callee?.__arrayMethod === "shift") {
+          return callee.target.shift();
         }
         if (callee?.__fn) {
           callDepth += 1;
