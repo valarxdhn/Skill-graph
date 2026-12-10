@@ -243,16 +243,19 @@ export default function LearningWorkspace({
         {error && (
           <section className="space-y-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-950 dark:border-red-900 dark:bg-red-950 dark:text-red-100">
             <div role="alert">
-              <p className="font-semibold">{needsConfiguration ? "AI Tutor is unavailable" : "Couldn’t complete this request"}</p>
+              <p className="font-semibold">{error.automatic ? "Waiting to retry" : needsConfiguration ? "AI Tutor is unavailable" : "Couldn’t complete this request"}</p>
               <p className="mt-1">{needsConfiguration
                 ? "The tutor is temporarily unavailable. You can still explore visualizations and read the references."
                 : error.message}</p>
             </div>
             <div className="flex flex-wrap gap-2">
-              <button type="button" disabled={loading || retryCountdown > 0} onClick={error.retry}
+              {error.automatic ? <>
+                <span role="timer" className="self-center">Retrying automatically in {retryCountdown}s</span>
+                <button type="button" onClick={error.cancel} className="min-h-11 rounded-lg border border-current px-3">Cancel automatic retry</button>
+              </> : <button type="button" disabled={loading || retryCountdown > 0} onClick={error.retry}
                 className="min-h-11 rounded-lg border border-current px-3 font-medium disabled:opacity-50">
                 {retryCountdown > 0 ? `Retry in ${retryCountdown}s` : REQUESTS[error.request]?.retry}
-              </button>
+              </button>}
               {error.request !== "sources" && (
                 <button type="button" onClick={() => setActiveTab("sources")} className="min-h-11 rounded-lg px-3 font-medium underline underline-offset-4">
                   Browse sources

@@ -96,6 +96,12 @@ function LearnTutorContent({ searchParams, saved }) {
   const [dynamicVisualization, setDynamicVisualization] = useState(saved?.scene || null);
   const [visualizationContext, setVisualizationContext] = useState(null);
 
+  useEffect(() => {
+    if (!error?.automatic || view !== "workspace") return;
+    const timer = setTimeout(error.retry, Math.max(0, error.retryAt - Date.now()));
+    return () => clearTimeout(timer);
+  }, [error, view]);
+
   const hasCooldown = Object.keys(retryCountdowns).length > 0;
   useEffect(() => {
     if (!hasCooldown) return;
@@ -161,6 +167,7 @@ function LearnTutorContent({ searchParams, saved }) {
   function leaveWorkspace(destination) {
     const hasDraft = chatInput.trim() || (answer.trim() && !feedback) || (!quizResult && Object.keys(quizAnswers).length);
     if (hasDraft && !window.confirm("Leave this session? Unsubmitted answers and messages will be lost.")) return;
+    setError(null);
     setView(destination);
   }
 
@@ -174,9 +181,16 @@ function LearnTutorContent({ searchParams, saved }) {
     return true;
   }
 
-  function handleRequestError(err, request, retry) {
+  function handleRequestError(err, request, retry, attempt = 0) {
+    const providerLimit = err?.code === "AI_RATE_LIMITED" && ["lesson", "visualize"].includes(request);
+    const seconds = Math.ceil(err?.retryAfterSeconds || (providerLimit ? 30 : 0));
+    const automatic = providerLimit && attempt < 3;
     setError({
-      message: err?.code === "NO_RELEVANT_SOURCES" ? err.message
+      automatic,
+      retryAt: Date.now() + seconds * 1000,
+      cancel: () => setError(current => current && ({ ...current, automatic: false })),
+      message: providerLimit ? "The tutor is receiving too many requests. Your request can be retried here."
+        : err?.code === "NO_RELEVANT_SOURCES" ? err.message
         : err?.code?.startsWith("SOURCE_") ? "The references could not be retrieved. Try again or search for a more specific topic."
         : err?.status === 429 ? "Too many requests. Give the tutor a moment and retry."
         : "The tutor could not finish this request. Your work is still here.",
@@ -184,10 +198,10 @@ function LearnTutorContent({ searchParams, saved }) {
       request,
       retry,
     });
-    if (Number.isFinite(err?.retryAfterSeconds) && err.retryAfterSeconds > 0) {
+    if (Number.isFinite(seconds) && seconds > 0) {
       setRetryCountdowns((previous) => ({
         ...previous,
-        [request]: Math.ceil(err.retryAfterSeconds),
+        [request]: seconds,
       }));
     }
   }
@@ -246,7 +260,7 @@ function LearnTutorContent({ searchParams, saved }) {
     if (activeSession) saveLearningSession({ ...activeSession, ...updates, activity: sessionActivity(activeSession, kind, note), updatedAt: new Date().toISOString() });
   }
 
-  async function handleGenerateLesson(overrideMode = null, setup = null) {
+  async function handleGenerateLesson(overrideMode = null, setup = null, attempt = 0) {
     const cleanTopic = (setup?.topic || topic).trim();
     const requestSubject = setup ? getSubjectEntry(setup.subject) : subjectEntry;
     const requestLanguage = setup?.language || language;
@@ -326,7 +340,7 @@ function LearnTutorContent({ searchParams, saved }) {
       setNotice(`Lesson generated from retrieved sources at ${result.teachingLevel} depth.`);
       if (result.retrievalWarning) setNotice(`${result.retrievalWarning} A stale source cache was used.`);
     } catch (err) {
-      handleRequestError(err, "lesson", () => handleGenerateLesson(overrideMode, setup));
+      handleRequestError(err, "lesson", () => handleGenerateLesson(overrideMode, setup, attempt + 1), attempt);
     } finally {
       inFlightRef.current = false;
       setLoading(false);
@@ -438,7 +452,7 @@ function LearnTutorContent({ searchParams, saved }) {
     }
   }
 
-  async function handleGenerateDynamicVisualization(focusConcept = null) {
+  async function handleGenerateDynamicVisualization(focusConcept = null, attempt = 0) {
     if (!topic.trim() || !startRequest("visualize")) return;
     try {
       const result = await generateDynamicVisualization({
@@ -463,7 +477,7 @@ function LearnTutorContent({ searchParams, saved }) {
       });
       setNotice("Dynamic AI visual explanation generated.");
     } catch (err) {
-      handleRequestError(err, "visualize", () => handleGenerateDynamicVisualization(focusConcept));
+      handleRequestError(err, "visualize", () => handleGenerateDynamicVisualization(focusConcept, attempt + 1), attempt);
     } finally {
       inFlightRef.current = false;
       setLoading(false);
