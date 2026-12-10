@@ -33,6 +33,7 @@ const REQUESTS = {
   "quiz-score": { pending: "Checking your quiz answers…", retry: "Retry quiz submission" },
   chat: { pending: "Preparing an answer to your question…", retry: "Retry question" },
   trace: { pending: "Preparing the code trace…", retry: "Retry trace" },
+  visualize: { pending: "Generating dynamic visual explanation…", retry: "Retry visualization" },
 };
 
 const CONFIGURATION_ERRORS = new Set([
@@ -102,6 +103,9 @@ export default function LearningWorkspace({
   onTraceCodeChange,
   onRunTrace,
   traceVisualization,
+  dynamicVisualization,
+  onGenerateDynamicVisualization,
+  onAskAboutVisualization,
 }) {
   const [activeTab, setActiveTab] = useState("learn");
   const [sectionIndex, setSectionIndex] = useState(0);
@@ -421,6 +425,17 @@ export default function LearningWorkspace({
               <div className="flex flex-wrap gap-3 border-t border-zinc-200 pt-4 dark:border-zinc-800">
                 <button
                   type="button"
+                  disabled={loading || Boolean(retryCountdowns.visualize)}
+                  onClick={() => {
+                    setActiveTab("visualise");
+                    onGenerateDynamicVisualization?.(lesson?.title || topic);
+                  }}
+                  className="rounded-lg border border-zinc-300 px-4 py-2 text-xs font-medium hover:bg-zinc-100 disabled:opacity-50 dark:border-zinc-700 dark:hover:bg-zinc-900"
+                >
+                  Visualize this concept
+                </button>
+                <button
+                  type="button"
                   onClick={() => setActiveTab("visualise")}
                   className="rounded-lg border border-zinc-300 px-4 py-2 text-xs font-medium hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-900"
                 >
@@ -466,6 +481,46 @@ export default function LearningWorkspace({
       {/* TAB 2: VISUALISE */}
       {activeTab === "visualise" ? (
         <div className="space-y-6">
+          <section className="space-y-4 rounded-2xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-950">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="text-base font-semibold">AI Dynamic Visual Explanation</h2>
+                <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                  Generated on demand for &ldquo;{topic}&rdquo; — the AI chooses the clearest visual model, layout, and step transitions automatically.
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={loading || Boolean(retryCountdowns.visualize)}
+                onClick={() => onGenerateDynamicVisualization?.(lesson?.title || topic)}
+                className="min-h-10 rounded-lg bg-zinc-900 px-4 py-2 text-xs font-medium text-white disabled:opacity-50 dark:bg-zinc-100 dark:text-zinc-900"
+              >
+                {loading && action === "visualize"
+                  ? "Generating visual..."
+                  : dynamicVisualization
+                    ? "Regenerate visual"
+                    : "Visualize this concept"}
+              </button>
+            </div>
+
+            {dynamicVisualization ? (
+              <VisualizationRenderer
+                key={`dynamic-${dynamicVisualization.title}`}
+                visualization={dynamicVisualization}
+                traceKind="ai-dynamic-illustration"
+                onAskAboutVisualization={(q, ctx) => {
+                  setActiveTab("chat");
+                  onAskAboutVisualization?.(q, ctx);
+                }}
+              />
+            ) : (
+              <EmptyState
+                title={`No dynamic visual generated yet for ${topic}`}
+                description='Click "Visualize this concept" to have the AI Tutor design an interactive step-by-step visual explanation tailored to this topic.'
+              />
+            )}
+          </section>
+
           {lesson?.visualization ? (
             <VisualizationRenderer
               visualization={lesson.visualization}

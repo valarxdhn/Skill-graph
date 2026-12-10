@@ -380,6 +380,18 @@ export const SourceChatRequestSchema = z
       )
       .max(8)
       .default([]),
+    visualizationContext: z
+      .object({
+        title: z.string().max(140).optional(),
+        approach: z.string().max(60).optional(),
+        stepIndex: z.number().int().min(0).max(50).optional(),
+        stepTitle: z.string().max(120).optional(),
+        whatChanged: z.string().max(300).optional(),
+        whyItChanged: z.string().max(300).optional(),
+        selectedObject: z.string().max(240).optional(),
+      })
+      .strict()
+      .optional(),
   })
   .strict();
 

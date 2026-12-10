@@ -34,8 +34,16 @@ export async function POST(request) {
   }
 
   try {
-    const { topic, language, subject, question, lessonTitle, lessonExplanation, conversation } =
-      parsed.data;
+    const {
+      topic,
+      language,
+      subject,
+      question,
+      lessonTitle,
+      lessonExplanation,
+      conversation,
+      visualizationContext,
+    } = parsed.data;
     const { sources } = await retrieveLearningSources(topic, language);
 
     const system =
@@ -47,6 +55,7 @@ export async function POST(request) {
       topic,
       lessonTitle: lessonTitle || topic,
       lessonExplanation: lessonExplanation || "",
+      visualizationContext: visualizationContext || null,
       studentQuestion: question,
       recentConversation: conversation.slice(-6),
       retrievedSources: sources.map((s) => ({

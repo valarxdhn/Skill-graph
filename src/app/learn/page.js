@@ -19,6 +19,7 @@ import { getTopicCodePresets } from "../../lib/trace/topicPresets.js";
 import {
   askLessonFollowUp,
   generateDynamicQuiz,
+  generateDynamicVisualization,
   generateTeachingLesson,
   runControlledTrace,
   scoreDynamicQuiz,
@@ -90,6 +91,8 @@ function LearnTutorContent({ searchParams, saved }) {
 
   const [chatInput, setChatInput] = useState("");
   const [chatHistory, setChatHistory] = useState(saved?.conversation || []);
+  const [dynamicVisualization, setDynamicVisualization] = useState(null);
+  const [visualizationContext, setVisualizationContext] = useState(null);
 
   const hasCooldown = Object.keys(retryCountdowns).length > 0;
   useEffect(() => {
@@ -402,10 +405,46 @@ function LearnTutorContent({ searchParams, saved }) {
     }
   }
 
-  async function handleSubmitChat(event) {
+  async function handleGenerateDynamicVisualization(focusConcept = null) {
+    if (!topic.trim() || !startRequest("visualize")) return;
+    try {
+      const result = await generateDynamicVisualization({
+        topic: topic.trim(),
+        subject: subjectEntry.subject,
+        learnerLevel,
+        learningObjective: objective.trim() || undefined,
+        lessonTitle: lesson?.title,
+        lessonExplanation: lesson?.explanation,
+        focusConcept: focusConcept || undefined,
+      });
+      setDynamicVisualization(result.visualization);
+      setVisualizationContext({
+        title: result.visualization.title,
+        approach: result.visualization.approach,
+        stepIndex: 0,
+        stepTitle: result.visualization.steps?.[0]?.title,
+        whatChanged: result.visualization.steps?.[0]?.whatChanged,
+        whyItChanged: result.visualization.steps?.[0]?.whyItChanged,
+      });
+      setNotice("Dynamic AI visual explanation generated.");
+    } catch (err) {
+      handleRequestError(err, "visualize", () => handleGenerateDynamicVisualization(focusConcept));
+    } finally {
+      inFlightRef.current = false;
+      setLoading(false);
+      setAction("");
+    }
+  }
+
+  async function handleSubmitChat(event, questionOverride = null, vizContextOverride = null) {
     event?.preventDefault();
-    if (!chatInput.trim() || !topic.trim() || !startRequest("chat")) return;
-    const questionText = chatInput.trim();
+    const rawQuestion = typeof questionOverride === "string" ? questionOverride : chatInput;
+    if (!rawQuestion.trim() || !topic.trim() || !startRequest("chat")) return;
+    const questionText = rawQuestion.trim();
+    const activeVizCtx = vizContextOverride || visualizationContext || undefined;
+    if (vizContextOverride) {
+      setVisualizationContext(vizContextOverride);
+    }
     try {
       const response = await askLessonFollowUp({
         topic: topic.trim(),
@@ -415,8 +454,11 @@ function LearnTutorContent({ searchParams, saved }) {
         lessonTitle: lesson?.title,
         lessonExplanation: lesson?.explanation,
         conversation: chatHistory.map((m) => ({ role: m.role, text: m.text.slice(0, 1200) })).slice(-6),
+        visualizationContext: activeVizCtx,
       });
-      setChatInput((draft) => draft.trim() === questionText ? "" : draft);
+      if (!questionOverride) {
+        setChatInput((draft) => (draft.trim() === questionText ? "" : draft));
+      }
       const nextConversation = [
         ...chatHistory,
         { role: "student", text: questionText },
@@ -554,6 +596,12 @@ function LearnTutorContent({ searchParams, saved }) {
           onTraceCodeChange={setTraceCode}
           onRunTrace={handleRunTrace}
           traceVisualization={traceVisualization}
+          dynamicVisualization={dynamicVisualization}
+          onGenerateDynamicVisualization={handleGenerateDynamicVisualization}
+          onAskAboutVisualization={(questionText, vizCtx) => {
+            setChatInput(questionText);
+            handleSubmitChat(null, questionText, vizCtx);
+          }}
         />
       ) : null}
     </main>

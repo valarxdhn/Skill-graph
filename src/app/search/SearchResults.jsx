@@ -11,13 +11,18 @@ import PageHeader from "../../components/common/PageHeader.jsx";
 const catalog = [];
 for (const curriculum of curricula) {
   for (const course of curriculum.courses) {
-    const href = "/learn/curriculum?" + new URLSearchParams({ scheme: curriculum.id, course: course.code, semester: course.semester });
+    const courseUrl = new URLSearchParams({ scheme: curriculum.id, course: course.code, semester: course.semester });
+    const href = "/learn/curriculum?" + courseUrl;
     catalog.push(["Subjects", course.title, course.code, href]);
     for (const unit of course.modules) {
       catalog.push(["Modules", `${course.title} · Module ${unit.number}`, course.code, href]);
       for (const topic of unit.topics) {
-        catalog.push(["Topics", topic.title, course.title, href]);
-        for (const subtopic of topic.subtopics) catalog.push(["Subtopics", subtopic, topic.title, href]);
+        const topicUrl = new URLSearchParams({ ...Object.fromEntries(courseUrl), topic: topic.title });
+        catalog.push(["Topics", topic.title, course.title, "/learn/curriculum?" + topicUrl]);
+        for (const subtopic of topic.subtopics) {
+          const subtopicUrl = new URLSearchParams({ ...Object.fromEntries(courseUrl), topic: subtopic });
+          catalog.push(["Subtopics", subtopic, topic.title, "/learn/curriculum?" + subtopicUrl]);
+        }
       }
     }
   }

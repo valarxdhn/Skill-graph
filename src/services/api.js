@@ -155,3 +155,7 @@ export function startConceptVideo(input) {
 export function getConceptVideoStatus(jobId) {
   return requestData(`/api/teach/video/${encodeURIComponent(jobId)}?mode=status`);
 }
+
+export function generateDynamicVisualization(input) {
+  return postData("/api/teach/visualize", input);
+}

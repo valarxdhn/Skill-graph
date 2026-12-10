@@ -110,3 +110,10 @@ The workspace supports JavaScript and selected Python, Java, and PostgreSQL topi
 The controlled interpreter handles a bounded JavaScript subset. Curriculum breadth,
 live provider verification, durable shared caching, and deployment-wide limits are
 tracked in the [phase report](CSE_PLATFORM_PHASES.md).
+
+## Dynamic AI Visual Learning Engine
+
+- **Declarative Visual Contract (`src/lib/visualization/universalSpec.js`)**: `UniversalVisualSpecSchema` defines Zod-validated declarative JSON scenes (`containers`, `objects`, `relationships`, `parameters`, `initialState`, `steps` with `whatChanged`/`whyItChanged`/`whatToNotice`/`conceptLink`/`whatHappensNext`, and `finalState`). Rejects executable markup, dangling references, and out-of-bounds object counts.
+- **Dynamic Generation API (`POST /api/teach/visualize`, `src/lib/visualization/dynamicVisualizer.js`)**: Generates on-demand visual specifications for open-ended topics without predefined topic limits, returning explicit errors when the AI provider is unavailable.
+- **Generic Renderer (`src/components/visualization/UniversalVisualCanvas.jsx` & lazy-loaded `Universal3DCanvas.jsx`)**: Renders 2D container/flow/network/grid/timeline scenes and optional interactive 3D scenes (with 2D fallback and `prefers-reduced-motion` support) inside `VisualizationRenderer.jsx`.
+- **Tutor Integration (`POST /api/teach/chat`)**: Accepts `visualizationContext` so follow-up questions reference the active visual step and selected object.

@@ -6,12 +6,12 @@ import { useState } from "react";
 import { curricula, curriculumCoverage, filterCurriculum } from "../../lib/curriculum.js";
 import SearchInput from "../common/SearchInput.jsx";
 
-export default function CurriculumBrowser({ initialScheme, initialCourse, initialSemester }) {
+export default function CurriculumBrowser({ initialScheme, initialCourse, initialSemester, initialTopic }) {
   const { progress, profile } = useApp();
   const [curriculumId, setCurriculumId] = useState(curricula.find(c => c.id === initialScheme)?.id || curricula[0].id);
   const [semester, setSemester] = useState(initialSemester || 0);
   const [year, setYear] = useState(initialSemester ? Math.ceil(initialSemester / 2) : Number(profile.academicYear) || 1);
-  const [query, setQuery] = useState(initialCourse || "");
+  const [query, setQuery] = useState(initialTopic || initialCourse || "");
   const curriculum = curricula.find(({ id }) => id === curriculumId);
   const coverage = curriculumCoverage(curriculum);
   const courses = filterCurriculum(curriculum, { semester, query }).filter(c => !year || Math.ceil(c.semester / 2) === year);
@@ -52,7 +52,10 @@ export default function CurriculumBrowser({ initialScheme, initialCourse, initia
       {curriculum.id === "vtu-cse-2025" && <p className="text-sm text-zinc-600 dark:text-zinc-300">Final year entries reflect Scheme A. VTU allows swapping semesters 7 and 8 under that scheme.</p>}
       {courses.length === 0 && <p>No courses match your filters.</p>}
       <ul className="grid items-start gap-3 lg:grid-cols-2">
-        {courses.map((course) => (
+        {courses.map((course) => {
+          const normalizedQuery = query.trim().toLocaleLowerCase();
+          const showAllTopics = !normalizedQuery || course.code.toLocaleLowerCase().includes(normalizedQuery) || course.title.toLocaleLowerCase().includes(normalizedQuery);
+          return (
           <li key={`${course.semester}:${course.code}`} className="rounded-xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-950">
             <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400">Semester {course.semester} · {course.code} · {course.classification}</p>
             <h2 className="mt-1 font-semibold">{course.title}</h2>
@@ -67,10 +70,15 @@ export default function CurriculumBrowser({ initialScheme, initialCourse, initia
               <details open={initialCourse === course.code || undefined} className="mt-3 text-sm">
                 <summary className="cursor-pointer font-medium">{course.modules.reduce((sum,m) => sum + m.topics.length, 0)} reviewed topics</summary>
                 <ul className="mt-2 space-y-2">
-                  {course.modules.map((module) => (
+                  {course.modules.map((module) => {
+                    const visibleTopics = module.topics.filter(({ title, subtopics = [] }) =>
+                      showAllTopics || title.toLocaleLowerCase().includes(normalizedQuery) || subtopics.some((subtopic) => subtopic.toLocaleLowerCase().includes(normalizedQuery))
+                    );
+                    if (!visibleTopics.length) return null;
+                    return (
                     <li key={module.number}>
                       <strong>Module {module.number}.</strong>{" "}
-                      {module.topics.map(({ title, tutorSubject }, index) => (
+                      {visibleTopics.map(({ title, tutorSubject }, index) => (
                         <span key={title}>
                           {index > 0 && ", "}
                           {tutorSubject ? (
@@ -79,12 +87,14 @@ export default function CurriculumBrowser({ initialScheme, initialCourse, initia
                         </span>
                       ))}
                     </li>
-                  ))}
+                    );
+                  })}
                 </ul>
               </details>
             ) : <p className="mt-3 text-xs text-zinc-500 dark:text-zinc-400">Module topics are pending review.</p>}
           </li>
-        ))}
+          );
+        })}
       </ul>
     </main>
   );
