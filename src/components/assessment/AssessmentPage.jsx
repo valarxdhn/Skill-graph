@@ -125,6 +125,7 @@ export default function AssessmentPage({ skillParam }) {
   }
 
   function retake() {
+    setError("");
     setResult(null);
     setAnswers({});
     setStage("loading");
