@@ -1,0 +1,39 @@
+.backdrop {
+  --strength:.42; --cycle:47s;
+  position:fixed; inset:0; z-index:-1; overflow:hidden; pointer-events:none;
+  user-select:none; contain:strict; background:var(--cream);
+}
+.backdrop[data-atmosphere=home] {--strength:.92;--cycle:22s}
+.backdrop[data-atmosphere=moderate] {--strength:.62;--cycle:32s}
+.backdrop[data-atmosphere=tutor] {--strength:.3;--cycle:68s}
+:global(body:has(.learning-desk)) .backdrop {--strength:.14;--cycle:150s}
+.field {position:absolute;inset:-2rem;opacity:var(--strength)}
+/* Feather the orbs with transparent radial stops to avoid full-screen blur filters. */
+.field i,.field::before {position:absolute;display:block}
+.field::before {content:"";inset:0;background:linear-gradient(120deg,var(--peach),transparent 50%,var(--apricot));opacity:.45}
+.field i {
+  --tone:var(--apricot);--x:19%;--y:29%;--phase:-6s;
+  width:clamp(24rem,63vw,70rem);aspect-ratio:1.2;
+  left:4%;top:-22%;background:radial-gradient(ellipse,var(--tone),transparent 71%);
+}
+.field i:nth-child(2) {--tone:var(--terracotta);--x:-25%;--y:18%;--phase:-17s;left:60%;top:5%}
+.field i:nth-child(3) {--tone:var(--peach);--x:22%;--y:-22%;--phase:-31s;left:21%;top:47%}
+.field i:nth-child(4) {--tone:var(--terracotta);--x:18%;--y:-16%;--phase:-39s;left:-20%;top:61%;opacity:.55}
+@media(prefers-reduced-motion:no-preference) {
+  .field {transform:translate(var(--dx,0px),var(--dy,0px));transition:transform .65s ease-out}
+  .field i {animation:float var(--cycle) var(--phase) ease-in-out infinite alternate}
+  .field::before {animation:breathe var(--cycle) ease-in-out infinite alternate}
+}
+@keyframes float {
+  0%{transform:translate(0,0) scale(.94)}
+  48%{transform:translate(var(--x),calc(var(--y) * -.24)) scale(1.1)}
+  100%{transform:translate(calc(var(--x) * .4),var(--y)) scale(1.04)}
+}
+@keyframes breathe {to{opacity:.18;transform:scale(1.08)}}
+@media(max-width:700px),(update:slow) {
+  .field i:nth-child(n+4) {display:none}
+  .field i {width:95vw}
+  .field::before {animation:none}
+}
+.backdrop[data-compact] i:nth-child(n+4){display:none}
+.backdrop[data-compact] .field::before {animation:none}

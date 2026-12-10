@@ -32,7 +32,8 @@ function buildDynamicVisualizationPrompt({
     })),
     designRules: [
       "Choose the visual approach and layout that best teaches this specific concept.",
-      "Do not force non-array concepts into an array layout.",
+      "For a process, connect participants with short verb-labelled relationships and mark the connections used in each step. For a comparison, show contrasting objects side by side on the same property. For a changing quantity, use meaningful initial values and objectUpdates. For a hierarchy, label parent-child links. Use only relationships supported by the explanation.",
+      "Choose activeObjectIds for the specific objects in focus at each step. Use concrete object labels and real example values rather than placeholders.",
       "Only choose layout='scene-3d' and approach='scene-3d' when 3D spatial depth genuinely clarifies the concept (for example: 3D geometry, molecular structure, hardware topology, memory layers, or spatial physics).",
       "Build a compact scene with 2 to 5 objects and 3 explanatory steps. Use literal strings or numbers for values. Omit optional properties, parameters, containers and positions unless essential. Use short sentences. Each object update state must be default, active, changed, dimmed, error or success.",
       "Every object in steps.activeObjectIds and steps.objectUpdates must exist in objects[].",

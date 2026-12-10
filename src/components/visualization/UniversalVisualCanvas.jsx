@@ -130,6 +130,15 @@ export default function UniversalVisualCanvas({
     return { groups: Array.from(groups.values()), ungrouped };
   }, [spec.containers, currentObjects]);
 
+  const changes = !compareBeforeAfter || !previousObjects ? [] : currentObjects.flatMap((obj, index) => {
+    const previous = previousObjects[index];
+    const fields = item => ({ ...item.properties, value: item.value, description: item.subtitle });
+    const before = fields(previous);
+    return Object.entries(fields(obj)).filter(([key, value]) => value !== before[key]).map(([key, value]) => (
+      <li key={obj.id + ":" + key}>{obj.label} · {key}: {String(before[key] ?? "unset")} → {String(value)}</li>
+    ));
+  });
+
   function renderObjectCard(obj) {
     const isSelected = obj.id === selectedObjectId;
     const prevObj = compareBeforeAfter
@@ -299,15 +308,15 @@ export default function UniversalVisualCanvas({
                   return (
                     <span
                       key={rel.id || `${rel.from}-${rel.to}-${idx}`}
-                      className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs ${
+                      className={`inline-flex max-w-full flex-wrap items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs ${
                         isActiveRel
                           ? "border-zinc-900 bg-zinc-900 text-white dark:border-zinc-100 dark:bg-zinc-100 dark:text-zinc-900"
                           : "border-zinc-200 bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-900"
                       }`}
                     >
-                      <span className="font-medium">{fromObj?.label || rel.from}</span>
+                      <button type="button" className="font-medium underline underline-offset-2" aria-pressed={selectedObjectId === rel.from} onClick={() => { onPause?.(); setSelectedObjectId(rel.from); }}>{fromObj?.label || rel.from}</button>
                       <span>{rel.style === "bidirectional" ? "↔" : "→"}</span>
-                      <span className="font-medium">{toObj?.label || rel.to}</span>
+                      <button type="button" className="font-medium underline underline-offset-2" aria-pressed={selectedObjectId === rel.to} onClick={() => { onPause?.(); setSelectedObjectId(rel.to); }}>{toObj?.label || rel.to}</button>
                       {rel.label ? <span className="opacity-75">({rel.label})</span> : null}
                     </span>
                   );
@@ -318,6 +327,10 @@ export default function UniversalVisualCanvas({
         </div>
       )}
 
+      {compareBeforeAfter && previousObjects && <section className="rounded-xl border p-3 text-sm" aria-label="State comparison">
+        <h4 className="font-semibold">Changes since the previous step</h4>
+        {changes.length ? <ul>{changes}</ul> : <p>No value, property or description changed.</p>}
+      </section>}
       {/* Selected Object Inspector */}
       {selectedObject ? (
         <div className="rounded-xl border border-zinc-300 bg-zinc-50 p-3.5 text-xs dark:border-zinc-700 dark:bg-zinc-900">
@@ -381,7 +394,7 @@ export default function UniversalVisualCanvas({
       ) : null}
 
       {stepIndex < spec.steps.length - 1 && (
-        <Prediction key={currentStep.id + stepIndex} step={currentStep} onPause={onPause} />
+        <Prediction key={currentStep.id + stepIndex} step={currentStep} next={spec.steps[stepIndex + 1]} objects={spec.objects} onPause={onPause} />
       )}
 
       {/* Inline AI Tutor Follow-Up Triggers */}
@@ -427,19 +440,28 @@ export default function UniversalVisualCanvas({
   );
 }
 
-function Prediction({ step, onPause }) {
+function Prediction({ step, next, objects, onPause }) {
+  const [pick, setPick] = useState(null);
+  const targets = objects.filter(obj => next.activeObjectIds?.includes(obj.id));
+  const canPick = targets.length > 0 && targets.length < objects.length;
   const [revealed, setRevealed] = useState(false);
   return (
     <details onToggle={event => { if (event.currentTarget.open) onPause?.(); }}
       className="rounded-xl border border-zinc-200 p-3 text-sm dark:border-zinc-800">
       <summary className="cursor-pointer py-2 font-semibold">Predict the next step</summary>
+      {canPick && <fieldset className="my-3">
+        <legend>Which object will be in focus in the next step?</legend>
+        <div className="mt-2 flex flex-wrap gap-2">{objects.map(obj =>
+          <button key={obj.id} type="button" className="study-secondary aria-pressed:ring-2" aria-pressed={pick === obj.id}
+            onClick={() => { setPick(obj.id); setRevealed(false); }}>{obj.label}</button>)}</div>
+      </fieldset>}
       <label className="mt-2 grid gap-2">What do you think happens next?
         <textarea rows={2} className="w-full rounded-lg border border-zinc-300 bg-transparent p-2 dark:border-zinc-700" />
       </label>
       <button type="button" aria-expanded={revealed} onClick={() => setRevealed(!revealed)} className="study-secondary mt-2">
         {revealed ? "Hide explanation" : "Reveal explanation"}
       </button>
-      {revealed && <p className="mt-2 leading-relaxed">{step.whatHappensNext}</p>}
+      {revealed && <p className="mt-2 leading-relaxed">{pick && (targets.some(obj => obj.id === pick) ? "Correct. " : "Next in focus: " + targets.map(obj => obj.label).join(", ") + ". ")}{step.whatHappensNext} {next.whyItChanged}</p>}
     </details>
   );
 }

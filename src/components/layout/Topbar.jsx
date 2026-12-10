@@ -1,10 +1,11 @@
 "use client";
 
+import StudentAvatar from "../common/StudentAvatar.jsx";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import useApp from "../../hooks/useApp.js";
-import { MenuIcon, SearchIcon, UserIcon, XIcon } from "../common/Icons.jsx";
+import { MenuIcon, SearchIcon, XIcon } from "../common/Icons.jsx";
 import SearchInput from "../common/SearchInput.jsx";
 
 const ROUTE_TITLES = {
@@ -34,14 +35,6 @@ export default function Topbar({ mobileOpen, onOpenMobile }) {
   const pageTitle = pathname.startsWith("/assessment/")
     ? "Skill Assessment"
     : ROUTE_TITLES[pathname] || "SkillGraph";
-
-  const initials = profile.name
-    ? profile.name
-        .split(/\s+/)
-        .slice(0, 2)
-        .map((part) => part[0]?.toUpperCase() || "")
-        .join("")
-    : "";
 
   function handleSearchSubmit(event) {
     event.preventDefault();
@@ -127,9 +120,7 @@ export default function Topbar({ mobileOpen, onOpenMobile }) {
           aria-controls="profile-options"
           className="flex items-center gap-2 rounded-lg border border-zinc-200 px-2.5 py-1.5 text-sm hover:bg-zinc-100 dark:border-zinc-800 dark:hover:bg-zinc-900"
         >
-          <span className="flex h-7 w-7 items-center justify-center rounded-full bg-zinc-900 text-xs font-semibold text-white dark:bg-zinc-100 dark:text-zinc-900">
-            {initials || <UserIcon className="h-3.5 w-3.5" />}
-          </span>
+          <StudentAvatar id={profile.avatarId} size={28}/>
           <span className="hidden max-w-28 truncate font-medium sm:inline">
             {profile.name || "Learner"}
           </span>
@@ -142,7 +133,7 @@ export default function Topbar({ mobileOpen, onOpenMobile }) {
             className="absolute right-0 mt-2 w-52 rounded-xl border border-zinc-200 bg-white p-1.5 shadow-sm dark:border-zinc-800 dark:bg-zinc-950"
           >
             <div className="border-b border-zinc-200 px-3 py-2 text-xs dark:border-zinc-800">
-              <p className="font-semibold truncate">{profile.name || "Local Learner"}</p>
+              <StudentAvatar id={profile.avatarId} size={32}/><p className="font-semibold truncate">{profile.name || "Local Learner"}</p>
               <p className="truncate text-zinc-500 dark:text-zinc-400">
                 {profile.targetCareerId ? `Target: ${profile.targetCareerId}` : "No target career set"}
               </p>

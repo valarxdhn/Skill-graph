@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import useApp from "../../hooks/useApp.js";
 
 import StatusMessage from "../common/StatusMessage.jsx";
+import AmbientBackground from "./AmbientBackground.jsx";
 import Sidebar from "./Sidebar.jsx";
 import Topbar from "./Topbar.jsx";
 
@@ -22,8 +23,10 @@ export default function AppShell({ children }) {
     setCollapsed(!collapsed);
     try { localStorage.setItem("skillgraph-sidebar", collapsed ? "expanded" : "collapsed"); } catch {}
   }
+  if (pathname === "/welcome") return <><AmbientBackground pathname={pathname}/><a className="skip-link" href="#page-content">Skip to content</a>{children}</>;
   return (
     <>
+    <AmbientBackground pathname={pathname}/>
     <a className="skip-link" href="#page-content">Skip to content</a>
     <div className="app-frame flex min-h-screen bg-zinc-50 dark:bg-zinc-950">
       <Sidebar

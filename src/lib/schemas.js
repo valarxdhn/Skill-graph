@@ -1,3 +1,4 @@
+import { avatarNames, defaultAvatar } from "./avatars.js";
 import { z } from "zod";
 import { UniversalVisualSpecSchema } from "./visualization/universalSpec.js";
 import careers from "../data/careers.json" with { type: "json" };
@@ -539,6 +540,7 @@ const studyProfileFields = {
 export const StudentProfileSchema = z
   .object({
     ...studyProfileFields,
+    avatarId: z.enum(Object.keys(avatarNames)).catch(defaultAvatar).optional(),
     id: z.literal("student-local"),
     name: z.string().max(80),
     email: OptionalEmailSchema,
@@ -552,6 +554,7 @@ export const StudentProfileSchema = z
 export const StudentProfileUpdateSchema = z
   .object({
     ...studyProfileFields,
+    avatarId: z.enum(Object.keys(avatarNames)).optional(),
     name: ProfileNameSchema.min(1).optional(),
     email: OptionalEmailSchema.optional(),
     education: ProfileEducationSchema.optional(),

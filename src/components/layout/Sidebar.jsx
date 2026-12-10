@@ -1,5 +1,7 @@
 "use client";
 
+import StudentAvatar from "../common/StudentAvatar.jsx";
+import useApp from "../../hooks/useApp.js";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef } from "react";
@@ -19,18 +21,18 @@ import {
 } from "../common/Icons.jsx";
 
 export const SIDEBAR_SECTIONS = [
-  { label: "Learning", items: [
+  { label: "Study workspace", items: [
     { href: "/", label: "Home", icon: DashboardIcon },
     { href: "/learn", label: "AI Tutor", icon: BookOpenIcon },
-    { href: "/learn/curriculum", label: "My Subjects", icon: CompassIcon },
+    { href: "/learn/curriculum", label: "Curriculum", icon: CompassIcon },
     { href: "/explore", label: "Explore topics", icon: CompassIcon },
   ] },
-  { label: "My progress", items: [
+  { label: "Progress & assessment", items: [
     { href: "/skills", label: "My Skills", icon: LayersIcon },
     { href: "/roadmap", label: "Learning Roadmap", icon: MapIcon },
     { href: "/explore?assess=1", label: "Assessments", icon: BookOpenIcon },
     { href: "/dashboard", label: "Dashboard", icon: DashboardIcon },
-    { href: "/analytics", label: "Activity history", icon: BarChartIcon },
+    { href: "/analytics", label: "Analytics", icon: BarChartIcon },
   ] },
   { label: "Career", items: [
     { href: "/analysis", label: "Skill analysis", icon: TargetIcon },
@@ -42,6 +44,7 @@ export const SIDEBAR_SECTIONS = [
 ];
 
 function SidebarNavContent({ collapsed, onNavigate }) {
+  const { profile } = useApp();
   const pathname = usePathname();
   const params = useSearchParams();
   const destination = pathname === "/explore" && params.get("assess") === "1" ? "/explore?assess=1" : pathname;
@@ -77,7 +80,7 @@ function SidebarNavContent({ collapsed, onNavigate }) {
                         : "text-zinc-700 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-900"
                     }`}
                   >
-                    <Icon className="h-4 w-4" />
+                    {item.href === "/profile" ? <StudentAvatar id={profile.avatarId} size={24}/> : <Icon className="h-4 w-4" />}
                     {!collapsed ? <span className="sidebar-label truncate">{item.label}</span> : null}
                   </Link>
                 </li>

@@ -1,5 +1,6 @@
 "use client";
 
+import StudentAvatar from "../../components/common/StudentAvatar.jsx";
 import Link from "next/link";
 import EmptyState from "../../components/common/EmptyState.jsx";
 import LoadingState from "../../components/common/LoadingState.jsx";
@@ -34,7 +35,7 @@ export default function DashboardPage() {
   const subjects = Object.entries(sessions.reduce((counts,s) => ({...counts,[s.subject]:(counts[s.subject] || 0)+1}), {}));
   return (
     <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 px-4 py-8 sm:px-6">
-      <PageHeader title="Your learning dashboard" description="See what you have studied and where to focus next." />
+      <PageHeader actions={<Link href="/profile" className="inline-flex w-fit items-center gap-2"><StudentAvatar id={profile.avatarId}/>{profile.name || "Student profile"}</Link>} title="Your learning dashboard" description="See what you have studied and where to focus next." />
       <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatCard label="Saved sessions" value={sessions.length}/>
         <StatCard label="Topics studied" value={new Set([...sessions.filter(s => s.lesson), ...progress.learningHistory].map(s => s.topic.toLowerCase())).size}/>
@@ -43,11 +44,12 @@ export default function DashboardPage() {
       </section>
       <section className="grid gap-4 md:grid-cols-2">
         <div className="study-panel"><h2>This week</h2><p className="text-sm">Sessions started, assessments and learning checks</p>
-          <ol className="mt-4 grid grid-cols-7 gap-1 text-center text-xs">{days.map(d => <li key={d.label}><span className="block">{d.count}</span><span className="mx-auto my-1 block w-4 rounded-sm bg-indigo-500" style={{height: d.count / Math.max(1,...days.map(day => day.count)) * 40}}/>{d.label}</li>)}</ol>
+          <ol className="weekly-activity" aria-label="Study activity for the last seven days">{days.map(d => <li key={d.label}><span className="block">{d.count}</span><span className="activity-track"><span style={{height: (100*d.count / Math.max(1,...days.map(day => day.count)))+"%"}}/></span>{d.label}</li>)}</ol>
         </div>
         <div className="study-panel"><h2>Subjects studied</h2>{subjects.length ? <ul className="subject-activity">{subjects.map(([id,count]) => <li key={id}><Link href={{pathname:"/learn",query:{subject:id}}}>{getSubjectEntry(id).subject}</Link><span>{count} saved {count === 1 ? "session" : "sessions"}</span></li>)}</ul> : <p>Your first session will appear here. <Link className="underline" href="/learn?start=1">Start learning</Link></p>}
         </div>
       </section>
+      {sessions.length > 0 && <section className="study-panel"><h2>Recent study sessions</h2><ul className="subject-activity">{[...sessions].sort((a,b) => b.updatedAt.localeCompare(a.updatedAt)).slice(0,3).map(session => <li key={session.id}><Link href={"/learn?resume="+encodeURIComponent(session.id)}>{session.title}</Link><span>{new Date(session.updatedAt).toLocaleDateString()}</span></li>)}</ul></section>}
       {needsPractice.length > 0 && <section className="study-panel"><h2>Areas to improve</h2><ul className="space-y-2">{needsPractice.map(a => <li key={a.skillId}><Link className="underline" href={"/learn?start=1&topic="+encodeURIComponent(a.skillId)}>{a.skillId}</Link> · Latest assessment {a.percent}%{a.misconceptions[0] && " · " + a.misconceptions[0]}</li>)}</ul></section>}
       <section className="study-panel"><h2>Milestones</h2>{sessions.some(s => s.lesson) && <p>Generated your first lesson</p>}{vm.verifiedSkillsCount > 0 && <p>Demonstrated a skill by assessment</p>}{progress.improvements.some(i => i.after > i.before) && <p>Improved an assessment score</p>}{!sessions.some(s => s.lesson) && !vm.verifiedSkillsCount && !progress.improvements.some(i => i.after > i.before) && <p>Generate a lesson or pass an assessment to record your first milestone.</p>}</section>
       <section>

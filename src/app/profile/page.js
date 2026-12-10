@@ -1,6 +1,8 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import StudentAvatar from "../../components/common/StudentAvatar.jsx";
+import AvatarPicker from "./AvatarPicker.jsx";
 import Link from "next/link";
 import { useState } from "react";
 import careers from "../../data/careers.json" with { type: "json" };
@@ -88,7 +90,7 @@ export default function ProfilePage() {
   const isEditing = settings || editing || !profile.name;
   const values = { ...profile, ...(settings ? settingsDraft : draft) };
   const selectedSections = settings ? [preferences] : sections;
-  const initials = (profile.name || "").trim().split(/\s+/).filter(Boolean).slice(0,2).map(part => Array.from(part)[0]).join("").toUpperCase();
+
   function changeField(key, value) {
     const setter = settings ? setSettingsDraft : setDraft;
     setter(previous => ({ ...previous, [key]: key === "targetCareerId" && !value ? null : value }));
@@ -192,7 +194,7 @@ export default function ProfilePage() {
     <div className="profile-layout">
       <aside className="profile-rail">
         <div className="profile-identity"><div className="profile-banner" aria-hidden="true"></div>
-          <div className="profile-avatar" aria-hidden="true">{initials || <UserRound size={26}/>}</div>
+          <div className="profile-avatar" aria-hidden="true"><StudentAvatar id={profile.avatarId} size={54}/></div>
           <div className="profile-id-text"><h2>{profile.name || "Student profile"}</h2>
             <p>{profile.university || profile.education || "SkillGraph student"}</p></div>
         </div>
@@ -204,6 +206,7 @@ export default function ProfilePage() {
         <p className="profile-local"><HardDrive size={16} aria-hidden="true"/> Saved in this browser</p>
       </aside>
       <div className="profile-content">
+        {!settings && <AvatarPicker/>}
         <form onSubmit={submitProfile} noValidate className="profile-card">
           <div className="profile-card-heading"><div><h2>{settings ? "Settings" : "My profile"}</h2>
             <p>{settings ? "Choose defaults for new tutor sessions." : isEditing ? "Only your full name is required." : "Your personal, academic and career details."}</p></div>

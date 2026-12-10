@@ -1,0 +1,90 @@
+.page {isolation:isolate;background:transparent;color:var(--ink);font-family:Arial,Helvetica,sans-serif;--gutter:clamp(1.1rem,6vw,6rem)}
+.page main,.bar {max-width:100rem;margin:auto}
+.page main {display:block}
+.bar,.hero,.explore,.journey,.preview,.road,.final {padding-inline:var(--gutter)}
+.bar {height:4.8rem;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);gap:1rem}
+.brand,.bar nav,.home,.actions,.cta,.choices {display:flex;align-items:center;gap:1rem;flex-wrap:wrap}
+.brand {font-size:1.25rem;letter-spacing:-.055em;font-weight:750;gap:.5rem}.brand svg {color:var(--link)}
+.bar nav,.home,.actions,.choices,.feature a,.preview a {font-size:.9rem;font-weight:600}
+.home {border:1px solid var(--line);padding:.65rem 1rem;border-radius:2rem;gap:.4rem}
+.hero,.explore,.preview,.road {display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:clamp(1.5rem,4vw,5rem)}
+.hero {padding-block:clamp(2rem,5vw,6rem)}
+.page h1,.page h2,.page h3 {color:inherit;letter-spacing:-.065em;line-height:.99;font-weight:550;margin:0}
+.page h1 {font-size:clamp(4.3rem,7.5vw,8.4rem);margin-block:1.5rem}
+.page em {font-family:Georgia,serif;color:var(--link);font-weight:400}
+.page h2 {font-size:clamp(2.7rem,4.5vw,5rem)}
+.page h3 {font-size:clamp(2rem,3vw,3.2rem)}
+.page p:not(.kicker){line-height:1.55;color:var(--secondary);max-width:46ch;margin:1.2rem 0}
+.page .kicker,.figure figcaption {font:600 .75rem/1.5 ui-monospace,monospace;letter-spacing:.065em}
+.kicker {margin:0 0 1rem;text-transform:uppercase}
+.page .cta {display:inline-flex;align-items:center;justify-content:center;min-height:44px;border-radius:3rem;padding:.8rem 1.2rem;background:var(--action);color:var(--on-primary);font-weight:650;gap:.65rem}
+.page .cta:hover {background:var(--primary-hover)}
+.page :is(a,button,select):focus-visible {outline:3px solid var(--focus);outline-offset:4px}
+.actions {gap:1.4rem;margin-top:1.6rem}
+.figure {margin:0;min-width:0;background-image:radial-gradient(var(--line) .8px,transparent 1px);background-size:20px 20px;perspective:800px}
+.figure svg {display:block;width:100%;aspect-ratio:500/450;transform:rotateY(var(--tilt,0deg));transition:transform .25s ease-out,rotate .5s ease}
+.figure figcaption {display:flex;justify-content:space-between;gap:1rem;border-top:1px solid var(--line);padding:.8rem .3rem;text-transform:uppercase;letter-spacing:.04em}
+.explore,.journey,.preview,.road,.final {padding-block:clamp(3rem,6vw,7rem);border-top:1px solid var(--line)}
+.choices {margin-top:1.5rem;gap:.5rem}
+.choices button,.instrument select {background:var(--surface);border:1px solid var(--input-border);border-radius:2rem;color:var(--ink);min-height:44px;padding:.5rem .85rem;cursor:pointer}
+.choices button[aria-pressed=true] {background:var(--ink);color:var(--surface);border-color:var(--ink)}
+.feature {border-left:3px solid var(--primary);padding-left:clamp(1rem,3vw,3rem)}
+.feature a,.preview a,.road a {text-decoration:underline;text-underline-offset:.25rem}
+.journey {background:var(--surface)}
+.journey ol {display:grid;grid-template-columns:repeat(5,1fr);gap:1rem;list-style:none;padding:0;margin:2rem 0 0}
+.journey li {border-top:2px solid var(--primary);padding-top:1rem}
+.journey a {font-weight:650;font-size:1.1rem}.journey li p {font-size:.92rem}
+.preview {background:var(--ink);color:var(--surface)}
+.preview em {color:var(--ring)}
+.page .preview p:not(.kicker) {color:var(--line)}
+.instrument {background:var(--color-zinc-900);border:1px solid var(--secondary);padding:clamp(1rem,3vw,3rem);border-radius:1rem}
+.instrument label {display:flex;align-items:center;justify-content:space-between}
+.cells {display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:.3rem;margin-top:1.5rem}
+.cells span {text-align:center;padding:.7rem 0;border:1px solid var(--muted);border-radius:.35rem;font:600 1rem monospace}
+.cells [data-state=middle] {background:var(--action);color:var(--on-primary)}
+.cells [data-state=discarded] {color:var(--line);text-decoration:line-through;border-style:dashed}
+.final {background:transparent;display:flex;align-items:center;justify-content:space-between;gap:1.5rem;flex-wrap:wrap}
+@media(max-width:700px){.bar nav{display:none}.hero,.explore,.preview,.road{grid-template-columns:1fr}.hero{gap:1.2rem}.figure{width:min(100%,24rem);justify-self:center}.journey ol{grid-template-columns:repeat(2,minmax(0,1fr))}.bar{height:4rem}.page h1{font-size:clamp(3.7rem,15vw,6rem)}}
+@media(prefers-reduced-motion:no-preference){.intro h1{animation:atlas-title .55s ease-out}@keyframes atlas-title{from{transform:translateY(.12em);opacity:.65}to{transform:none;opacity:1}}}
+@media(prefers-reduced-motion:reduce){.figure svg{transition:none;transform:none}}
+.figure {position:relative}
+.page {--chocolate:#79503d;--apricot:#e5ad83;--terracotta:#c77b5a;--ink:#392e29;--cream:#fbf5ec;--link:var(--chocolate);--action:var(--apricot);--on-primary:var(--ink);--primary-hover:#efbe98;--primary:var(--terracotta);--ring:var(--apricot);--focus:var(--chocolate);--secondary:#59473f}
+.search {margin-block:1.25rem .5rem}
+.search label {display:block;font-weight:650;margin-bottom:.65rem}
+.entry {display:flex;flex-wrap:wrap;gap:.5rem}
+.entry input {min-width:0;flex:1 1 12rem;background:var(--cream);border:1px solid var(--chocolate);border-radius:2rem;padding:.85rem 1rem}
+.suggestions {min-height:3.25rem;display:flex;flex-wrap:wrap;align-items:center;gap:.45rem}
+.suggestions button {min-height:42px;font-size:.87rem;text-decoration:underline;text-underline-offset:.25em;padding:.2rem .35rem}
+.map {height:clamp(14rem,24vw,24rem);position:relative}
+.map svg {position:absolute;inset:0;width:100%;height:100%;aspect-ratio:auto}
+.map line {vector-effect:non-scaling-stroke;stroke:var(--input-border);stroke-dasharray:3 4}
+.map line[data-lit=true] {stroke:var(--chocolate);stroke-width:2;stroke-dasharray:none}
+.map button {position:absolute;transform:translate(-50%,-50%);min-height:44px;border-radius:2rem;padding:.4rem .85rem;font-weight:600;background:var(--cream);color:var(--ink);border:1px solid var(--input-border);box-shadow:0 4px 10px var(--shadow)}
+.map button[data-linked=true] {border-color:var(--chocolate);background:color-mix(in srgb,var(--apricot) 38%,var(--cream))}
+.map button[aria-pressed=true] {background:var(--chocolate);color:var(--cream)}
+.figure figcaption {display:grid;gap:.25rem;align-content:start;min-height:7rem;text-transform:none;letter-spacing:normal;font:inherit}
+.figure figcaption small{color:var(--secondary)}
+.journey {display:grid;grid-template-columns:1fr 1fr;align-items:start;gap:2rem;background:var(--cream)}
+.journeyHead {position:sticky;top:2rem}
+.stage {margin-top:1.5rem;max-width:16rem;font-weight:600;color:var(--chocolate)}
+.stage div{display:flex;align-items:center;gap:.6rem}.stage span,.stage i{display:block;height:3px;margin-top:.75rem;background:var(--line)}.stage i{background:var(--terracotta);transform-origin:left}
+.journey ol {display:grid;grid-template-columns:1fr;margin:0;gap:.8rem}
+.journey li {padding:1.1rem;border:1px solid var(--line);border-radius:1rem;background:var(--surface)}
+.journey li[aria-current=step]{border-color:var(--chocolate)}
+.journey summary,.demo summary {cursor:pointer;min-height:44px}
+.journey summary {display:flex;align-items:center;gap:1rem;font-weight:650}
+.journey summary svg {color:var(--chocolate);flex:none}
+.journey summary::after {content:"+";margin-left:auto}.journey details[open] summary::after {content:"−"}
+.journey small {display:block;font-weight:400}
+.demo {display:grid;gap:.8rem}.instrument {background:var(--chocolate)}
+.instrument label {gap:.75rem;margin-bottom:.6rem}
+.demo summary {text-decoration:underline;text-underline-offset:.25em}
+.page .preview p:not(.kicker){color:var(--cream)}
+@media(max-width:700px){.journey{grid-template-columns:1fr}.journeyHead{position:static}.map button{font-size:.85rem}.stage{display:none}.suggestions{min-height:3rem}}
+@media(prefers-reduced-motion:no-preference){
+  :global(html:has(.page)){scroll-behavior:smooth}
+  .journey li,.cta,.stage i,.map button,.journey summary svg {transition:transform .18s,background-color .18s,border-color .18s}
+  .cta:active {transform:scale(.98)}
+  .journey details[open] summary svg {transform:rotate(-8deg)}
+  @media(hover:hover){.journey li:hover{box-shadow:0 4px 12px var(--shadow)}.map button:hover{transform:translate(-50%,-55%)}.suggestions button:hover{color:var(--chocolate)}}
+}

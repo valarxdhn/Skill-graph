@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, BookOpen, History, Layers, ListChecks, Map as MapIcon, Plus } from "lucide-react";
+import { ArrowRight, BookOpen, GraduationCap, History, Layers, ListChecks, Map as MapIcon, Plus } from "lucide-react";
 import useApp from "../hooks/useApp.js";
 import LoadingState from "../components/common/LoadingState.jsx";
+import careers from "../data/careers.json" with { type: "json" };
 import { getSubjectEntry } from "../lib/knowledge/subjectCatalog.js";
 
 const shortcuts = [
@@ -12,19 +13,26 @@ const shortcuts = [
 ];
 
 export default function Home() {
-  const { profile, progress, hydrated } = useApp();
+  const { profile, progress, studentSkills, hydrated } = useApp();
   if (!hydrated) return <main className="p-8"><LoadingState label="Opening your study space…" /></main>;
   const sessions = [...(progress.learningSessions || [])].sort((a,b) => b.updatedAt.localeCompare(a.updatedAt));
   const checks = progress.learningHistory;
   const latestByTopic = new Map(checks.map(check => [check.language + ":" + check.topic.toLowerCase(), check]));
   const weak = [...latestByTopic.values()].reverse().find(check => check.masteryScore < 70);
+  const goal = careers.find(career => career.id === profile.targetCareerId);
   return <main className="mx-auto w-full max-w-6xl space-y-6 px-4 py-8 sm:px-8 lg:py-12">
-    <header className="home-welcome space-y-3">
+    <header className="home-welcome"><div className="space-y-3">
       <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">{profile.name ? `Welcome back, ${profile.name.split(" ")[0]}` : "Welcome to SkillGraph"}</h1>
       <p className="text-lg text-zinc-600 dark:text-zinc-300">What would you like to learn today?</p>
       {(profile.education || profile.academicYear) && <p>{[profile.education, profile.academicYear && "Year " + profile.academicYear].filter(Boolean).join(" · ")}</p>}
-      <div className="flex flex-wrap gap-3 pt-2"><Link href="/learn?start=1" className="study-primary"><Plus size={17}/> Start learning</Link>
-      <Link href="/learn?history=1" className="study-secondary"><History size={17}/> Learning history</Link></div>
+      <Link className="inline-flex items-center gap-1 underline underline-offset-4" href="/welcome">Explore the concept atlas <ArrowRight size={15}/></Link>
+      <div className="flex flex-wrap gap-3 pt-2">{sessions[0] ? <Link href={`/learn?resume=${encodeURIComponent(sessions[0].id)}`} className="study-primary"><BookOpen size={17}/> Resume {sessions[0].topic}</Link> : <Link href="/learn?start=1" className="study-primary"><Plus size={17}/> Start learning</Link>}
+      <Link href="/learn?history=1" className="study-secondary"><History size={17}/> Learning history</Link>
+      {sessions.length > 0 && <Link href="/learn?start=1" className="study-secondary"><Plus size={17}/> Start learning</Link>}</div></div>
+      <aside className="study-record" aria-label="Your learning profile">
+        <Link href="/skills"><Layers aria-hidden="true"/><span>My skills<strong>{studentSkills.length} tracked · {studentSkills.filter(skill => skill.status === "verified").length} verified</strong></span><ArrowRight size={16}/></Link>
+        <Link href="/careers"><GraduationCap aria-hidden="true"/><span>Career goal<strong>{goal?.name || "Choose a career path"}</strong></span><ArrowRight size={16}/></Link>
+      </aside>
     </header>
     <div className="home-columns">
     <section className="study-panel"><h2>Continue learning</h2>

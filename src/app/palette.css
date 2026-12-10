@@ -1,0 +1,103 @@
+/* Public InPulse tokens, with contrast-safe action and status variants. */
+/* InPulse keeps its public theme light under either OS preference. */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+:root {
+  color-scheme: only light;
+  --cream: #fbf5ec; --apricot: #f4c6a5; --peach: #f8d9c3;
+  --terracotta: #e8a184; --chocolate: #392e29;
+  --panel-glass: rgb(255 255 255 / .8);
+  --disabled-fill: #f4e6b7;
+
+  --background: var(--cream); --foreground: var(--chocolate); --canvas: var(--background);
+  --elevated: #fff; --surface: #fff; --surface-hover: #f1f5f9; --sidebar: var(--surface);
+  --primary: #786cf9; --primary-hover: #dbac22; --primary-active: #c79a18;
+  --action: #e8b72b; --on-primary: #302509; --accent: #33a7ff;
+  --link: #494096; --ink: var(--foreground); --secondary: #364153; --muted: #606f85;
+  --line: #d6d9db; --input-border: #8f969e; --focus: #735600; --ring: #bdb6fc;
+  --tint: #eef2ff; --hero: #f3f1fe; --hero-text: var(--ink); --glow: var(--tint);
+  --success: #1ec075; --warning: #fecd0b; --error: #db143c;
+  --shadow: rgb(2 8 23 / .055); --disabled: .5;
+  --panel-radius:.85rem; --page-gap:clamp(1rem,2vw,1.75rem);
+}
+@theme inline {
+  --color-background:var(--background); --color-foreground:var(--foreground);
+}
+@theme {
+  --color-zinc-50: #f7f8fa;
+  --color-zinc-100: #f1f5f9;
+  --color-zinc-200: #e9ebec;
+  --color-zinc-300: #d3d5d9;
+  --color-zinc-400: #babdc5;
+  --color-zinc-500: #64748b;
+  --color-zinc-600: #475569;
+  --color-zinc-700: #364153;
+  --color-zinc-800: #283344;
+  --color-zinc-900: #1c2a3b;
+  --color-zinc-950: #171d26;
+  --color-indigo-50: #f3f1fe;
+  --color-indigo-100: #eeeaff;
+  --color-indigo-200: #e4e1fe;
+  --color-indigo-300: #bdb6fc;
+  --color-indigo-400: #a89ffb;
+  --color-indigo-500: #786cf9;
+  --color-indigo-600: #6e61e0;
+  --color-indigo-700: #584da9;
+  --color-indigo-800: #494096;
+  --color-indigo-900: #38316f;
+  --color-indigo-950: #282448;
+  --color-red-50: #fce8ec;
+  --color-red-100: #fce8ec;
+  --color-red-200: #f9d0d8;
+  --color-red-300: #f3a5b5;
+  --color-red-400: #ef849b;
+  --color-red-500: #db143c;
+  --color-red-600: #c81238;
+  --color-red-700: #a70e2e;
+  --color-red-800: #810e26;
+  --color-red-900: #5e0c1d;
+  --color-red-950: #390a12;
+  --color-amber-50: #fffae6;
+  --color-amber-100: #fff5cc;
+  --color-amber-200: #ffe999;
+  --color-amber-300: #ffdf66;
+  --color-amber-400: #fecd0b;
+  --color-amber-500: #d3a500;
+  --color-amber-600: #a87f00;
+  --color-amber-700: #805f00;
+  --color-amber-800: #654a00;
+  --color-amber-900: #4b3700;
+  --color-amber-950: #302300;
+  --color-emerald-50: #f3fcf7;
+  --color-green-50: var(--color-emerald-50);
+  --color-emerald-100: #e8f5e9;
+  --color-green-100: var(--color-emerald-100);
+  --color-emerald-200: #d4f2e4;
+  --color-green-200: var(--color-emerald-200);
+  --color-emerald-300: #a6e5c9;
+  --color-green-300: var(--color-emerald-300);
+  --color-emerald-400: #71d9a9;
+  --color-green-400: var(--color-emerald-400);
+  --color-emerald-500: #1ec075;
+  --color-green-500: var(--color-emerald-500);
+  --color-emerald-600: #159a5c;
+  --color-green-600: var(--color-emerald-600);
+  --color-emerald-700: #097342;
+  --color-green-700: var(--color-emerald-700);
+  --color-emerald-800: #095735;
+  --color-green-800: var(--color-emerald-800);
+  --color-emerald-900: #0c422a;
+  --color-green-900: var(--color-emerald-900);
+  --color-emerald-950: #092b1d;
+  --color-green-950: var(--color-emerald-950);
+  --color-sky-50: #ebf6ff;
+  --color-sky-100: #d9eeff;
+  --color-sky-200: #c2e4ff;
+  --color-sky-300: #96d2ff;
+  --color-sky-400: #69bfff;
+  --color-sky-500: #33a7ff;
+  --color-sky-600: #1384cf;
+  --color-sky-700: #126aa0;
+  --color-sky-800: #105078;
+  --color-sky-900: #153e59;
+  --color-sky-950: #0c2b40;
+}

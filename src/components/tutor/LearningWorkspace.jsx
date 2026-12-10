@@ -1,5 +1,7 @@
 "use client";
 
+import { BookOpen, Shapes, Terminal, PencilLine, ListChecks, MessagesSquare, Library, ChartNoAxesColumn } from "lucide-react";
+import RecursionPrediction from "./RecursionPrediction.jsx";
 import TutorChatPanel from "./TutorChatPanel.jsx";
 import { useState } from "react";
 import { getTopicCodePresets } from "../../lib/trace/topicPresets.js";
@@ -16,14 +18,14 @@ import { ChevronLeftIcon } from "../common/Icons.jsx";
 import ConceptVideoPanel from "./ConceptVideoPanel.jsx";
 
 const TABS = [
-  { id: "learn", label: "Learn" },
-  { id: "visualise", label: "Visualise" },
-  { id: "trace", label: "Code Lab & Trace" },
-  { id: "practice", label: "Practice" },
-  { id: "quiz", label: "Quiz" },
-  { id: "chat", label: "Ask AI" },
-  { id: "sources", label: "Sources" },
-  { id: "progress", label: "Progress" },
+  { id: "learn", icon: BookOpen, label: "Learn" },
+  { id: "visualise", icon: Shapes, label: "Visualise" },
+  { id: "trace", icon: Terminal, label: "Code Lab & Trace" },
+  { id: "practice", icon: PencilLine, label: "Practice" },
+  { id: "quiz", icon: ListChecks, label: "Quiz" },
+  { id: "chat", icon: MessagesSquare, label: "Ask AI" },
+  { id: "sources", icon: Library, label: "Sources" },
+  { id: "progress", icon: ChartNoAxesColumn, label: "Progress" },
 ];
 
 const REQUESTS = {
@@ -226,7 +228,7 @@ export default function LearningWorkspace({
                     : "text-zinc-600 hover:bg-zinc-100 dark:text-zinc-400 dark:hover:bg-zinc-900"
                 }`}
               >
-                {tab.label}
+                <tab.icon size={16} aria-hidden="true"/> {tab.label}
               </button>
             );
           })}
@@ -494,6 +496,7 @@ export default function LearningWorkspace({
       {/* TAB 2: VISUALISE */}
       {activeTab === "visualise" ? (
         <div className="space-y-6">
+          {(/recurs|factorial/i.test(topic)) && <RecursionPrediction key={topic} />}
           <section className="space-y-4 rounded-2xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-950">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>

@@ -52,6 +52,8 @@ export default function Universal3DCanvas({
       return;
     }
 
+    const theme = getComputedStyle(canvas);
+    const color = name => theme.getPropertyValue(name).trim();
     const width = canvas.width;
     const height = canvas.height;
     ctx.clearRect(0, 0, width, height);
@@ -71,7 +73,7 @@ export default function Universal3DCanvas({
     });
 
     // Draw subtle 3D grid floor
-    ctx.strokeStyle = "rgba(161, 161, 170, 0.2)";
+    ctx.strokeStyle = color("--line");
     ctx.lineWidth = 1;
     for (let g = -120; g <= 120; g += 40) {
       const a = projectPoint(g, 80, -120, yaw, pitch, width, height, zoom);
@@ -94,7 +96,7 @@ export default function Universal3DCanvas({
       const from = coords.get(rel.from)?.proj;
       const to = coords.get(rel.to)?.proj;
       if (!from || !to) return;
-      ctx.strokeStyle = "rgba(113, 113, 122, 0.7)";
+      ctx.strokeStyle = color("--muted");
       ctx.lineWidth = 1.5;
       ctx.setLineDash(rel.style === "dashed" ? [5, 4] : []);
       ctx.beginPath();
@@ -115,11 +117,11 @@ export default function Universal3DCanvas({
 
       ctx.save();
       ctx.fillStyle = isSelected
-        ? "#18181b"
+        ? color("--primary-active")
         : isActive
-          ? "#27272a"
-          : "#f4f4f5";
-      ctx.strokeStyle = isSelected || isActive ? "#fafafa" : "#52525b";
+          ? color("--action")
+          : color("--tint");
+      ctx.strokeStyle = isSelected || isActive ? color("--surface") : color("--muted");
       ctx.lineWidth = isSelected ? 2.5 : 1.5;
 
       if (obj.kind === "sphere" || obj.kind === "circle") {
@@ -136,7 +138,7 @@ export default function Universal3DCanvas({
         ctx.stroke();
       }
 
-      ctx.fillStyle = isSelected || isActive ? "#ffffff" : "#18181b";
+      ctx.fillStyle = isSelected || isActive ? color("--on-primary") : color("--ink");
       ctx.font = "11px ui-monospace, monospace";
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
