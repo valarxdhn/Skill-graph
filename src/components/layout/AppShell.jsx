@@ -2,6 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
+import { AppProvider } from "../../context/AppContext.jsx";
 import useApp from "../../hooks/useApp.js";
 
 import StatusMessage from "../common/StatusMessage.jsx";
@@ -10,6 +11,10 @@ import Sidebar from "./Sidebar.jsx";
 import Topbar from "./Topbar.jsx";
 
 export default function AppShell({ children }) {
+  return <AppProvider><StudentShell>{children}</StudentShell></AppProvider>;
+}
+
+function StudentShell({ children }) {
   const pathname = usePathname();
   const { storageError } = useApp();
   const [collapsed, setCollapsed] = useState(false);
@@ -23,7 +28,6 @@ export default function AppShell({ children }) {
     setCollapsed(!collapsed);
     try { localStorage.setItem("skillgraph-sidebar", collapsed ? "expanded" : "collapsed"); } catch {}
   }
-  if (pathname === "/" || pathname === "/welcome") return <><AmbientBackground pathname={pathname}/><a className="skip-link" href="#page-content">Skip to content</a>{children}</>;
   return (
     <>
     <AmbientBackground pathname={pathname}/>

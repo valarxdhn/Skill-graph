@@ -1,7 +1,7 @@
 import "./globals.css";
 import { Suspense } from "react";
-import { AppProvider } from "../context/AppContext.jsx";
-import AppShell from "../components/layout/AppShell.jsx";
+
+import RouteShell from "../components/layout/RouteShell.jsx";
 
 export const metadata = {
   title: "SkillGraph",
@@ -13,9 +13,7 @@ export default function RootLayout({ children }) {
     <html lang="en" className="h-full antialiased">
       <body className="min-h-full flex flex-col">
         <Suspense fallback={<header className="border-b border-zinc-200 bg-white px-4 py-4">SkillGraph</header>}>
-          <AppProvider>
-            <AppShell>{children}</AppShell>
-          </AppProvider>
+          <RouteShell>{children}</RouteShell>
         </Suspense>
       </body>
     </html>

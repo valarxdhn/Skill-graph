@@ -88,3 +88,9 @@
   .journey details[open] summary svg {transform:rotate(-8deg)}
   @media(hover:hover){.journey li:hover{box-shadow:0 4px 12px var(--shadow)}.map button:hover{transform:translate(-50%,-55%)}.suggestions button:hover{color:var(--chocolate)}}
 }
+@media (prefers-reduced-motion:no-preference) {
+  .stage > div {animation:atlas-title .18s ease-out}
+  @supports (animation-timeline:scroll()) {
+    .journey li {animation:atlas-title linear both;animation-timeline:view();animation-range:entry 0% entry 100%}
+  }
+}

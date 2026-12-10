@@ -2,8 +2,7 @@
 
 import Link from "next/link";
 import Form from "next/form";
-import { useRef, useState } from "react";
-import { motion, useScroll, useMotionValueEvent, useReducedMotion } from "motion/react";
+import { useEffect, useRef, useState } from "react";
 import { ArrowRight, RotateCcw, Compass, BookOpen, Network, Pencil, TrendingUp } from "lucide-react";
 import styles from "./welcome.module.css";
 
@@ -56,14 +55,31 @@ const steps=[
   ["Improve","Review your progress.","Use your assessment history to choose your next review topic.","/analytics",TrendingUp]
 ];
 export function Journey(){
-  const list=useRef(null), [stage,setStage]=useState(0), reduced=useReducedMotion();
-  const {scrollYProgress}=useScroll({target:list,offset:["start center","end center"]});
-  useMotionValueEvent(scrollYProgress,"change",p=>setStage(Math.min(4,Math.max(0,Math.floor(p*5)))));
+  const list=useRef(null), [stage,setStage]=useState(0);
+  useEffect(() => {
+    const cards = Array.from(list.current.children);
+    let observer;
+    function observeStages() {
+      observer?.disconnect();
+      const inset = Math.floor(window.innerHeight * .47);
+      observer = new IntersectionObserver(entries => {
+        const active = entries.find(entry => entry.isIntersecting);
+        if (active) setStage(cards.indexOf(active.target));
+      }, { rootMargin: `-${inset}px 0px -${inset}px 0px` });
+      cards.forEach(card => observer.observe(card));
+    }
+    observeStages();
+    window.addEventListener("resize", observeStages);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", observeStages);
+    };
+  }, []);
   const Icon=steps[stage][4];
   return <section className={styles.journey}><div className={styles.journeyHead}><h2>Your learning <em>sequence.</em></h2>
-    <div className={styles.stage} aria-hidden="true"><motion.div key={stage} initial={reduced?false:{opacity:.65,y:5}} animate={{opacity:1,y:0}}><Icon/> {steps[stage][0]}</motion.div><span><i style={{transform:"scaleX("+((stage+1)/5)+")"}}/></span></div></div>
-    <ol ref={list}>{steps.map(([title,desc,detail,href,Icon],i)=><motion.li key={title} initial={false} whileInView={reduced?undefined:{opacity:1,y:0}} style={reduced?undefined:{opacity:.84,y:4}} viewport={{once:true}} aria-current={stage===i?"step":undefined}>
-      <details><summary><Icon aria-hidden="true"/><span>{title}<small>{desc}</small></span></summary><p>{detail}</p><Link href={href}>Open {title.toLowerCase()} ↗</Link></details></motion.li>)}</ol></section>;
+    <div className={styles.stage} aria-hidden="true"><div key={stage}><Icon/> {steps[stage][0]}</div><span><i style={{transform:"scaleX("+((stage+1)/5)+")"}}/></span></div></div>
+    <ol ref={list}>{steps.map(([title,desc,detail,href,Icon],i)=><li key={title} aria-current={stage===i?"step":undefined}>
+      <details><summary><Icon aria-hidden="true"/><span>{title}<small>{desc}</small></span></summary><p>{detail}</p><Link href={href}>Open {title.toLowerCase()} ↗</Link></details></li>)}</ol></section>;
 }
 const values=[2,5,8,12,16,23,38];
 function BinarySearch(){

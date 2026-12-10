@@ -19,7 +19,7 @@ export default function AmbientBackground({ pathname }) {
     function paint() {
       frame = 0;
       el.style.setProperty("--dx", x + "px");
-      el.style.setProperty("--dy", (y - Math.min(scrollY / innerHeight, 2) * 4) + "px");
+      el.style.setProperty("--dy", y + "px");
     }
     function queue() { if (!frame) frame = requestAnimationFrame(paint); }
     function pointer(event) {
@@ -29,7 +29,6 @@ export default function AmbientBackground({ pathname }) {
     }
     function detach() {
       removeEventListener("pointermove", pointer);
-      removeEventListener("scroll", queue);
       cancelAnimationFrame(frame);
       frame = x = y = 0;
       el.style.removeProperty("--dx");
@@ -39,7 +38,6 @@ export default function AmbientBackground({ pathname }) {
       detach();
       if (!media.matches) return;
       addEventListener("pointermove", pointer, { passive: true });
-      addEventListener("scroll", queue, { passive: true });
       queue();
     }
     sync();
