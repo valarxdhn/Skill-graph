@@ -9,7 +9,7 @@ import { MenuIcon, SearchIcon, XIcon } from "../common/Icons.jsx";
 import SearchInput from "../common/SearchInput.jsx";
 
 const ROUTE_TITLES = {
-  "/": "Home",
+  "/home": "Home",
   "/dashboard": "Dashboard",
   "/learn": "AI Tutor",
   "/learn/curriculum": "My Subjects",

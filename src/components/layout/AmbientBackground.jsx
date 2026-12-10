@@ -5,7 +5,7 @@ import styles from "./AmbientBackground.module.css";
 
 export default function AmbientBackground({ pathname }) {
   const layer = useRef(null);
-  const intensity = pathname === "/" || pathname === "/welcome" ? "home"
+  const intensity = ["/", "/welcome", "/home"].includes(pathname) ? "home"
     : pathname === "/learn" ? "tutor"
     : ["/dashboard", "/explore"].includes(pathname) ? "moderate" : "subtle";
 

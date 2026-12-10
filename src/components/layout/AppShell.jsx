@@ -23,7 +23,7 @@ export default function AppShell({ children }) {
     setCollapsed(!collapsed);
     try { localStorage.setItem("skillgraph-sidebar", collapsed ? "expanded" : "collapsed"); } catch {}
   }
-  if (pathname === "/welcome") return <><AmbientBackground pathname={pathname}/><a className="skip-link" href="#page-content">Skip to content</a>{children}</>;
+  if (pathname === "/" || pathname === "/welcome") return <><AmbientBackground pathname={pathname}/><a className="skip-link" href="#page-content">Skip to content</a>{children}</>;
   return (
     <>
     <AmbientBackground pathname={pathname}/>

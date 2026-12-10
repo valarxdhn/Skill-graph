@@ -22,7 +22,7 @@ import {
 
 export const SIDEBAR_SECTIONS = [
   { label: "Study workspace", items: [
-    { href: "/", label: "Home", icon: DashboardIcon },
+    { href: "/home", label: "Home", icon: DashboardIcon },
     { href: "/learn", label: "AI Tutor", icon: BookOpenIcon },
     { href: "/learn/curriculum", label: "Curriculum", icon: CompassIcon },
     { href: "/explore", label: "Explore topics", icon: CompassIcon },
@@ -122,7 +122,7 @@ export default function Sidebar({ collapsed, onToggleCollapse, mobileOpen, onClo
         }`}
       >
         <div className="flex h-16 items-center justify-between border-b border-zinc-200 px-3 dark:border-zinc-800">
-          <Link href="/" aria-label="SkillGraph home" className="flex items-center gap-2.5 overflow-hidden px-1">
+          <Link href="/home" aria-label="SkillGraph home" className="flex items-center gap-2.5 overflow-hidden px-1">
             <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900">
               <SkillGraphLogo className="h-4 w-4" />
             </span>
@@ -161,7 +161,7 @@ export default function Sidebar({ collapsed, onToggleCollapse, mobileOpen, onClo
         >
           <div className="flex h-full flex-col border-r border-zinc-200 dark:border-zinc-800">
             <div className="flex h-16 items-center justify-between border-b border-zinc-200 px-4 dark:border-zinc-800">
-              <Link href="/" onNavigate={() => drawerRef.current.close()} className="flex items-center gap-2.5">
+              <Link href="/home" onNavigate={() => drawerRef.current.close()} className="flex items-center gap-2.5">
                 <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900">
                   <SkillGraphLogo className="h-4 w-4" />
                 </span>

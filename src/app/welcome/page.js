@@ -12,7 +12,7 @@ export default function Welcome() {
     <header className={styles.bar}>
       <Link href="/" className={styles.brand}><Network size={24}/>SkillGraph</Link>
       <nav aria-label="Landing navigation"><a href="#explore">Concepts</a><a href="#preview">Tutor preview</a></nav>
-      <Link className={styles.home} href="/">Student home <ArrowRight size={16}/></Link>
+      <Link className={styles.home} href="/home">Student home <ArrowRight size={16}/></Link>
     </header>
     <main id="page-content" tabIndex={-1}>
       <ConceptAtlas/>
