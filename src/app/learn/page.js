@@ -93,7 +93,7 @@ function LearnTutorContent({ searchParams, saved }) {
 
   const [chatInput, setChatInput] = useState("");
   const [chatHistory, setChatHistory] = useState(saved?.conversation || []);
-  const [dynamicVisualization, setDynamicVisualization] = useState(null);
+  const [dynamicVisualization, setDynamicVisualization] = useState(saved?.scene || null);
   const [visualizationContext, setVisualizationContext] = useState(null);
 
   const hasCooldown = Object.keys(retryCountdowns).length > 0;
@@ -159,7 +159,8 @@ function LearnTutorContent({ searchParams, saved }) {
   }
 
   function leaveWorkspace(destination) {
-    if ((chatInput.trim() || answer.trim() || Object.keys(quizAnswers).length) && !window.confirm("Leave this session? Unsubmitted answers and messages will be lost.")) return;
+    const hasDraft = chatInput.trim() || (answer.trim() && !feedback) || (!quizResult && Object.keys(quizAnswers).length);
+    if (hasDraft && !window.confirm("Leave this session? Unsubmitted answers and messages will be lost.")) return;
     setView(destination);
   }
 
@@ -217,6 +218,8 @@ function LearnTutorContent({ searchParams, saved }) {
     setObjective(nextSession.objective);
     setActiveSessionId(nextSession.id);
     setUsedAnalogies(session?.usedAnalogies || []);
+    setDynamicVisualization(session?.scene || null);
+    setVisualizationContext(null);
     setLesson(session?.lesson || null);
     setLessonMeta(null);
     setFeedback(null);
@@ -233,6 +236,14 @@ function LearnTutorContent({ searchParams, saved }) {
     setNotice(null);
     setView("workspace");
     if (!session) handleGenerateLesson(null, nextSession);
+  }
+
+  function sessionActivity(session, kind, note) {
+    return [...(session?.activity || []), { kind, note: note.slice(0, 1800), at: new Date().toISOString() }].slice(-30);
+  }
+
+  function recordActivity(kind, note, updates = {}) {
+    if (activeSession) saveLearningSession({ ...activeSession, ...updates, activity: sessionActivity(activeSession, kind, note), updatedAt: new Date().toISOString() });
   }
 
   async function handleGenerateLesson(overrideMode = null, setup = null) {
@@ -269,6 +280,8 @@ function LearnTutorContent({ searchParams, saved }) {
       }, setLessonStage);
 
       setLessonStage("opening");
+      setDynamicVisualization(null);
+      setVisualizationContext(null);
       setLesson(result.lesson);
       setFeedback(null);
       setAnswer("");
@@ -296,6 +309,9 @@ function LearnTutorContent({ searchParams, saved }) {
         language: requestLanguage,
         objective: setup ? setup.objective : objective,
         lesson: result.lesson,
+        scene: undefined,
+        sceneReferences: undefined,
+        activity: sessionActivity(setup || activeSession, "Lesson", result.lesson.title),
         references: result.sources.slice(0, 4).map(({ excerpt: _excerpt, ...reference }) => reference),
         topic: cleanTopic,
         title: result.lesson.title || cleanTopic,
@@ -323,7 +339,7 @@ function LearnTutorContent({ searchParams, saved }) {
     try {
       const result = await searchLearningSources(topic.trim(), language);
       setSources(result.sources);
-      setNotice(`Official sources retrieved (${result.cache}).`);
+      setNotice(`Learning references retrieved (${result.cache}).`);
     } catch (err) {
       handleRequestError(err, "sources", handleSearchSources);
     } finally {
@@ -335,7 +351,7 @@ function LearnTutorContent({ searchParams, saved }) {
 
   async function handleSubmitExplanation(event) {
     event?.preventDefault();
-    if (!lesson || !answer.trim() || !startRequest("feedback")) return;
+    if (feedback || !lesson || !answer.trim() || !startRequest("feedback")) return;
     try {
       const result = await submitTeachingAnswer({
         topic: topic.trim(),
@@ -346,8 +362,8 @@ function LearnTutorContent({ searchParams, saved }) {
         lesson,
         history,
       });
-      setSources(result.sources);
       setFeedback(result);
+      recordActivity("Practice", result.masteryScore + "% · " + result.feedback);
       recordLearningAssessment({
         sessionId: activeSessionId || undefined,
         topic: topic.trim(),
@@ -389,7 +405,7 @@ function LearnTutorContent({ searchParams, saved }) {
 
   async function handleSubmitQuiz(event) {
     event?.preventDefault();
-    if (!quiz || !startRequest("quiz-score")) return;
+    if (!quiz || quizResult || !startRequest("quiz-score")) return;
     try {
       const answers = quiz.questions.map((q) => ({
         questionId: q.id,
@@ -403,6 +419,7 @@ function LearnTutorContent({ searchParams, saved }) {
         history,
       });
       setQuizResult(scored);
+      recordActivity("Quiz", scored.scorePercent + "% · " + scored.results.map(r => r.concept + ": " + r.feedback).join("\n"));
       recordLearningAssessment({
         sessionId: activeSessionId || undefined,
         topic: topic.trim(),
@@ -428,12 +445,14 @@ function LearnTutorContent({ searchParams, saved }) {
         topic: topic.trim(),
         subject: subjectEntry.subject,
         learnerLevel,
-        learningObjective: objective.trim() || undefined,
+        language,
+        learningObjective: objective?.trim() || undefined,
         lessonTitle: lesson?.title,
         lessonExplanation: lesson?.explanation,
         focusConcept: focusConcept || undefined,
       });
       setDynamicVisualization(result.visualization);
+      recordActivity("Visual explanation", result.visualization.title, { scene: result.visualization, sceneReferences: result.sources.slice(0, 4).map(({ title, url }) => ({ title, url })) });
       setVisualizationContext({
         title: result.visualization.title,
         approach: result.visualization.approach,
@@ -487,9 +506,9 @@ function LearnTutorContent({ searchParams, saved }) {
         },
       ].slice(-6);
       setChatHistory(nextConversation);
-      if (activeSession) saveLearningSession({ ...activeSession, conversation: nextConversation, updatedAt: new Date().toISOString() });
+      recordActivity("Tutor question", questionText, { conversation: nextConversation });
     } catch (err) {
-      handleRequestError(err, "chat", handleSubmitChat);
+      handleRequestError(err, "chat", () => handleSubmitChat(null, questionText, activeVizCtx));
     } finally {
       inFlightRef.current = false;
       setLoading(false);
@@ -505,6 +524,7 @@ function LearnTutorContent({ searchParams, saved }) {
         language: "javascript",
         maxSteps: 80,
       });
+      recordActivity("Code trace", trace.events.length + " execution steps");
       setTraceVisualization({
         type: "trace",
         sourceCode: traceCode,
@@ -596,7 +616,7 @@ function LearnTutorContent({ searchParams, saved }) {
           onSearchSources={handleSearchSources}
           onToggleBookmark={toggleSessionBookmark}
           answer={answer}
-          onAnswerChange={setAnswer}
+          onAnswerChange={value => { setAnswer(value); setFeedback(null); }}
           onSubmitExplanation={handleSubmitExplanation}
           feedback={feedback}
           quiz={quiz}

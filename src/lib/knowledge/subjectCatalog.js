@@ -185,7 +185,8 @@ export function suggestTutorSubject(topic) {
   if (/\b(python|dict|tuple|pandas)\b/i.test(topic)) return "python";
   if (/\b(java|jvm|constructor[s]?)\b/i.test(topic)) return "java";
   if (/\b(sql|postgresql|join[s]?|relational database)\b/i.test(topic)) return "dbms";
-  if (/\b(javascript|typescript|dom|array[s]?|recursion|binary search)\b/i.test(topic)) return "web-development";
+  if (/\b(javascript|typescript|dom)\b/i.test(topic)) return "web-development";
+  if (/\b(array[s]?|recursion|binary search)\b/i.test(topic)) return "dsa";
   return "general";
 }
 

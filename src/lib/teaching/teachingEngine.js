@@ -24,7 +24,8 @@ function buildLessonPrompt(context, plan, sources, { mode = null, avoidAnalogies
       recommendedVisualizationType: plan.visualizationHint,
       avoidRepeatingAnalogies: avoidAnalogies,
     },
-    sources: sources.map((source) => ({
+    sources: sources.map((source, sourceIndex) => ({
+      sourceIndex,
       title: source.title,
       url: source.url,
       excerpt: String(source.excerpt || "").slice(0, 1800),
@@ -42,6 +43,7 @@ function buildLessonPrompt(context, plan, sources, { mode = null, avoidAnalogies
       title: "string (1-120 chars)",
       objectives: ["2 to 4 strings"],
       prerequisites: ["0 to 4 strings"],
+      sections: [{title: "Concept heading", explanation: "At least 80 characters explaining the concept and how it relates to the example", sourceIndex: "integer index of the supporting retrieved source"}],
       explanation: "string (80-3000 chars)",
       analogy: "string (20-600 chars)",
       examples: [{ scenario: "string", walkthrough: "string" }],
@@ -68,6 +70,7 @@ function buildLessonPrompt(context, plan, sources, { mode = null, avoidAnalogies
       demonstration: "3 to 6 items",
       commonMistakes: "2 to 4 items",
       exercises: "1 to 3 items",
+      sections: "2 to 4 distinct, progressive sections. Cite a supplied sourceIndex in each section.",
       visualizationFrames: "1 to 10 frames, items max 12, activeIndexes integers 0..11",
     },
   });
@@ -119,7 +122,9 @@ export async function orchestrateLesson({
     task: "lesson_generation",
     system,
     prompt: buildLessonPrompt(context, plan, sourceResult.sources, { mode, avoidAnalogies, objective, subject }),
-    schema: GeneratedLessonSchema,
+    schema: GeneratedLessonSchema.refine(lesson => lesson.sections?.length >= 2 && lesson.sections.length <= 4 &&
+      lesson.sections.every(section => section.explanation.length >= 80 && Number.isInteger(section.sourceIndex) &&
+        section.sourceIndex < sourceResult.sources.length), {path: ["sections"], message: "Provide two to four developed sections with valid source indexes."}),
     cacheResponse: false,
   });
 

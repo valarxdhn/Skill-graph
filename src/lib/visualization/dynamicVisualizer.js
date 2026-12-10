@@ -34,6 +34,7 @@ function buildDynamicVisualizationPrompt({
       "Choose the visual approach and layout that best teaches this specific concept.",
       "Do not force non-array concepts into an array layout.",
       "Only choose layout='scene-3d' and approach='scene-3d' when 3D spatial depth genuinely clarifies the concept (for example: 3D geometry, molecular structure, hardware topology, memory layers, or spatial physics).",
+      "Build a compact scene with 2 to 5 objects and 3 explanatory steps. Use literal strings or numbers for values. Omit optional properties, parameters, containers and positions unless essential. Use short sentences. Each object update state must be default, active, changed, dimmed, error or success.",
       "Every object in steps.activeObjectIds and steps.objectUpdates must exist in objects[].",
       "Every relationship from/to must reference an existing object id in objects[].",
       "Every step must clearly explain whatChanged, whyItChanged, whatToNotice, conceptLink, and whatHappensNext.",
@@ -52,40 +53,8 @@ function buildDynamicVisualizationPrompt({
       layout:
         "flow-horizontal | flow-vertical | hierarchy | network | grid | timeline | comparison | spatial-2d | scene-3d",
       accessibilityDescription: "string (1-500 chars)",
-      containers: [{ id: "c1", label: "string", description: "string", colorTone: "neutral" }],
-      objects: [
-        {
-          id: "obj1",
-          label: "string",
-          kind: "node | box | circle | diamond | pill | data | process | math | actor | memory | cube | sphere | cylinder | plane",
-          containerId: "c1 (optional)",
-          value: "string | number | boolean (optional)",
-          subtitle: "string (optional)",
-          properties: { key: "value" },
-          position: { x: 25, y: 50, z: 0 },
-        },
-      ],
-      relationships: [
-        {
-          id: "rel1",
-          from: "obj1",
-          to: "obj2",
-          label: "string (optional)",
-          style: "solid | dashed | bidirectional",
-          kind: "flow | pointer | dependency | inheritance | data | calls",
-        },
-      ],
-      parameters: [
-        {
-          id: "param1",
-          label: "string",
-          min: 1,
-          max: 10,
-          step: 1,
-          defaultValue: 3,
-          unit: "string (optional)",
-        },
-      ],
+      objects: [{ id: "item1", label: "Concept or value", kind: "box" }],
+      relationships: [],
       initialState: {
         summary: "string",
         variables: { step: 0 },
@@ -99,10 +68,10 @@ function buildDynamicVisualizationPrompt({
           whatToNotice: "string",
           conceptLink: "string",
           whatHappensNext: "string",
-          activeObjectIds: ["obj1"],
-          activeRelationshipIndexes: [0],
+          activeObjectIds: ["item1"],
+          activeRelationshipIndexes: [],
           objectUpdates: {
-            obj1: { value: "updated", state: "active" },
+            item1: { value: "updated", state: "active" },
           },
           variables: { step: 1 },
           output: "string",
@@ -117,7 +86,7 @@ function buildDynamicVisualizationPrompt({
 }
 
 export async function orchestrateDynamicVisualization({
-  topic,
+  topic, language = "general",
   subject = null,
   learnerLevel = "beginner",
   learningObjective = null,
@@ -126,24 +95,16 @@ export async function orchestrateDynamicVisualization({
   focusConcept = null,
   visualStyleHint = null,
 }) {
-  let sources = [];
-  let retrievalWarning = null;
-
-  try {
-    const sourceResult = await retrieveLearningSources(topic, "general", {
-      multiLanguage: true,
-    });
-    sources = Array.isArray(sourceResult?.sources) ? sourceResult.sources : [];
-    retrievalWarning = sourceResult?.warning || null;
-  } catch {
-    sources = [];
-  }
+  const sourceResult = await retrieveLearningSources(topic, language, { multiLanguage: true, allowReferenceSearch: true });
+  const sources = sourceResult.sources;
+  if (!sources?.length) throw new Error("No relevant reference was available for this visualization.");
+  const retrievalWarning = sourceResult.retrievalWarning || null;
 
   const system =
     "You are an expert visual educator and systems architect. Design accurate, interactive, declarative JSON visual specifications for any educational topic. Never output HTML, JSX, scripts, or fabricated citations. Return strict JSON only.";
 
   const result = await generateJSON({
-    task: "dynamic_visualization",
+    task: "visualization_generation",
     system,
     prompt: buildDynamicVisualizationPrompt({
       topic,
@@ -168,6 +129,7 @@ export async function orchestrateDynamicVisualization({
     model: result.model,
     usage: result.usage,
     usedFallback: Boolean(result.usedFallback),
+    reason: result.reason, status: result.status, retryAfterSeconds: result.retryAfterSeconds,
     traceKind: "ai-dynamic-illustration",
   };
 }

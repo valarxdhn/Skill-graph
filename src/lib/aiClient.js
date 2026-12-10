@@ -159,7 +159,7 @@ export function checkProviderAvailability(task = "general") {
 }
 
 function maxTokensForTask(task) {
-  return task === "lesson_generation" ? 4096 : 1024;
+  return ["lesson_generation", "visualization_generation", "practice_generation", "semantic_evaluation"].includes(task) ? 4096 : 1024;
 }
 
 async function callProvider(provider, apiKey, model, system, prompt, timeoutMs, maxTokens) {
@@ -347,7 +347,7 @@ async function executeWithModel({ provider, apiKey, model, system, prompt, schem
     const result = schema.safeParse(parsed);
     if (!result.success) {
       const issues = result.error.issues.slice(0, 6).map(issue => ({
-        field: issue.path.join(".").slice(0, 80), violation: issue.code,
+        field: issue.path.join(".").slice(0, 80), violation: issue.code, detail: issue.message.slice(0, 240),
       }));
       requestPrompt = prompt + "\nGenerate the complete response again following the original schema. Validation errors: " + JSON.stringify(issues);
       continue;

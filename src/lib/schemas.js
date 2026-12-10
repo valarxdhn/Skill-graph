@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { UniversalVisualSpecSchema } from "./visualization/universalSpec.js";
 import careers from "../data/careers.json" with { type: "json" };
 import skills from "../data/skills.json" with { type: "json" };
 import {
@@ -243,6 +244,7 @@ export const GeneratedLessonSchema = z
           .object({
             title: z.string().trim().min(1).max(120),
             explanation: z.string().trim().min(1).max(1200),
+            sourceIndex: z.number().int().min(0).max(3).optional(),
             codeExample: z.string().max(800).optional(),
             codeLanguage: z.string().max(40).optional(),
             lineExplanations: z
@@ -414,6 +416,12 @@ export const LearningSessionSchema = z
     language: TutorLanguageSchema.optional(),
     objective: z.string().trim().min(3).max(240).optional(),
     lesson: GeneratedLessonSchema.optional(),
+    scene: UniversalVisualSpecSchema.optional(),
+    sceneReferences: z.array(z.object({title: z.string().max(200), url: z.url({protocol: /^https$/}).max(1000)})).max(4).optional(),
+    activity: z.array(z.object({
+      kind: z.enum(["Lesson", "Visual explanation", "Tutor question", "Practice", "Quiz", "Code trace"]),
+      note: z.string().max(1800), at: z.string().datetime(),
+    })).max(30).optional(),
     references: z.array(RetrievedSourceSchema.omit({ excerpt: true }).extend({
       url: z.url({ protocol: /^https$/ }).max(1000),
     })).max(4).optional(),

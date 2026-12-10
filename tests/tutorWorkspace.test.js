@@ -101,7 +101,7 @@ describe("AI Tutor workspace features", () => {
     const json = await res.json();
     expect(json.data.groundedInSources).toBe(true);
     expect(json.data.citations).toEqual(["MDN Array"]);
-    expect(mocks.retrieveLearningSources).toHaveBeenCalledWith("JavaScript arrays", "javascript");
+    expect(mocks.retrieveLearningSources).toHaveBeenCalledWith("JavaScript arrays", "javascript", { allowReferenceSearch: true });
     expect(mocks.generateJSON.mock.calls[0][0].prompt).not.toContain("Unverified student input");
   });
 

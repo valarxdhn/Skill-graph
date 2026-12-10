@@ -129,6 +129,11 @@ describe("dynamic teaching routes", () => {
       traceKind: "illustrative-not-executed",
       contentOrigin: "ai-generated-from-retrieved-sources",
     });
+    const contract = mocks.generateJSON.mock.calls[0][0].schema;
+    const section = { title: "Lookup", explanation: lesson.explanation, sourceIndex: 0 };
+    expect(contract.safeParse({ ...lesson, sections: [section, { ...section, title: "Boundaries" }] }).success).toBe(true);
+    expect(contract.safeParse({ ...lesson, sections: [section, { ...section, sourceIndex: 1 }] }).success).toBe(false);
+    expect(contract.safeParse(lesson).success).toBe(false);
     expect(mocks.generateJSON.mock.calls[0][0].prompt).toContain(source.url);
     expect(mocks.generateJSON.mock.calls[0][0].cacheResponse).toBe(false);
   });

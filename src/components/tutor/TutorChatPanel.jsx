@@ -51,6 +51,7 @@ export default function TutorChatPanel({ topic, chatHistory, chatInput, onChatIn
                     {msg.role === "student" ? "You" : "AI Tutor"}
                   </p>
                   <p className="mt-1 leading-6">{msg.text}</p>
+                  {msg.citations?.length > 0 && <ul className="text-xs">{msg.citations.map(citation => <li key={citation}>{citation}</li>)}</ul>}
                   {msg.sourceNote ? (
                     <p className="mt-1.5 text-[11px] text-zinc-500 dark:text-zinc-400">
                       {msg.sourceNote}

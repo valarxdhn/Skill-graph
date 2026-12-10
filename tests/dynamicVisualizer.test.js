@@ -169,6 +169,17 @@ describe("Dynamic AI-Powered Visual Learning Engine", () => {
     expect(json.data.provider).toBe("gemini");
   });
 
+  it("stops before generation when source retrieval fails", async () => {
+    mockRetrieveSources.mockRejectedValueOnce(new Error("Source offline"));
+    const calls = mockGenerateJSON.mock.calls.length;
+    const { POST } = await import("../src/app/api/teach/visualize/route.js");
+    const response = await POST(new Request("http://localhost/api/teach/visualize", {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({topic: "Binary Search"}),
+    }));
+    expect(response.status).toBe(503);
+    expect(mockGenerateJSON).toHaveBeenCalledTimes(calls);
+  });
+
   it("handles invalid requests and AI provider errors explicitly without faking presets", async () => {
     const { POST } = await import("../src/app/api/teach/visualize/route.js");
 
@@ -180,7 +191,7 @@ describe("Dynamic AI-Powered Visual Learning Engine", () => {
     const invalidRes = await POST(invalidReq);
     expect(invalidRes.status).toBe(400);
 
-    mockRetrieveSources.mockResolvedValue({ sources: [], warning: null });
+    mockRetrieveSources.mockResolvedValue({ sources: [{title:"Raft", url:"https://example.org/raft", excerpt:"Raft consensus overview."}] });
     mockGenerateJSON.mockResolvedValue({ usedFallback: true, provider: "gemini" });
 
     const failReq = new Request("http://localhost/api/teach/visualize", {

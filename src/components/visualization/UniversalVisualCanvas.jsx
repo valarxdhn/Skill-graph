@@ -83,6 +83,7 @@ export default function UniversalVisualCanvas({
   spec,
   stepIndex = 0,
   reducedMotion = false,
+  onPause,
   onAskAboutVisualization,
 }) {
   const [selectedObjectId, setSelectedObjectId] = useState(null);
@@ -141,8 +142,9 @@ export default function UniversalVisualCanvas({
         type="button"
         layout={!reducedMotion}
         transition={reducedMotion ? { duration: 0 } : { duration: 0.2 }}
-        onClick={() => setSelectedObjectId((prev) => (prev === obj.id ? null : obj.id))}
-        className={`min-w-[130px] border px-3.5 py-2.5 text-left transition-colors ${shapeClass(
+        aria-pressed={isSelected}
+        onClick={() => { onPause?.(); setSelectedObjectId(isSelected ? null : obj.id); }}
+        className={`min-w-0 max-w-full break-words border px-3.5 py-2.5 text-left transition-colors ${shapeClass(
           obj.kind
         )} ${stateClass(obj.state, isSelected)}`}
       >
@@ -152,7 +154,7 @@ export default function UniversalVisualCanvas({
             <span className="text-[10px] font-semibold uppercase opacity-80">{obj.state}</span>
           ) : null}
         </div>
-        <p className="mt-0.5 text-xs font-semibold">{obj.label}</p>
+        <p className="mt-0.5 text-sm font-semibold">{obj.label}</p>
         {obj.value !== undefined ? (
           <p className="mt-1 font-mono text-xs">
             {prevObj && prevObj.value !== undefined && prevObj.value !== obj.value ? (
@@ -173,15 +175,13 @@ export default function UniversalVisualCanvas({
   return (
     <div className="space-y-4" aria-label={spec.accessibilityDescription}>
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-zinc-500 dark:text-zinc-400">
-        <span>
-          Approach: <strong className="text-zinc-800 dark:text-zinc-200">{spec.approach}</strong> ·
-          Layout: <strong className="text-zinc-800 dark:text-zinc-200">{spec.layout}</strong>
-        </span>
+        <span className="text-sm font-medium">Select an object to inspect it</span>
         <div className="flex flex-wrap items-center gap-2">
           {stepIndex > 0 ? (
             <button
               type="button"
-              onClick={() => setCompareBeforeAfter((prev) => !prev)}
+              aria-pressed={compareBeforeAfter}
+              onClick={() => { onPause?.(); setCompareBeforeAfter((prev) => !prev); }}
               className={`rounded-md border px-2.5 py-1 text-xs font-medium ${
                 compareBeforeAfter
                   ? "border-zinc-900 bg-zinc-900 text-white dark:border-zinc-100 dark:bg-zinc-100 dark:text-zinc-900"
@@ -245,12 +245,12 @@ export default function UniversalVisualCanvas({
             relationships={spec.relationships}
             activeIds={currentStep?.activeObjectIds || []}
             selectedObjectId={selectedObjectId}
-            onSelectObject={(id) => setSelectedObjectId((prev) => (prev === id ? null : id))}
+            onSelectObject={(id) => { onPause?.(); setSelectedObjectId(prev => prev === id ? null : id); }}
             onFallback2D={() => setForce2D(true)}
           />
         </Suspense>
       ) : (
-        <div className="space-y-4 rounded-xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-950">
+        <div className="visual-stage space-y-4 rounded-xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-950">
           {containerMap.groups.length > 0 ? (
             <div className="grid gap-3 md:grid-cols-2">
               {containerMap.groups.map(({ container, objects }) => (
@@ -372,13 +372,17 @@ export default function UniversalVisualCanvas({
             <p className="mt-0.5 text-zinc-700 dark:text-zinc-300">{currentStep.whatToNotice}</p>
           </div>
           <div>
-            <p className="font-semibold text-zinc-900 dark:text-zinc-100">Concept link & Next</p>
+            <p className="font-semibold text-zinc-900 dark:text-zinc-100">Concept connection</p>
             <p className="mt-0.5 text-zinc-700 dark:text-zinc-300">
-              {currentStep.conceptLink} Next: {currentStep.whatHappensNext}
+              {currentStep.conceptLink}
             </p>
           </div>
         </div>
       ) : null}
+
+      {stepIndex < spec.steps.length - 1 && (
+        <Prediction key={currentStep.id + stepIndex} step={currentStep} onPause={onPause} />
+      )}
 
       {/* Inline AI Tutor Follow-Up Triggers */}
       {onAskAboutVisualization ? (
@@ -420,5 +424,22 @@ export default function UniversalVisualCanvas({
         </div>
       ) : null}
     </div>
+  );
+}
+
+function Prediction({ step, onPause }) {
+  const [revealed, setRevealed] = useState(false);
+  return (
+    <details onToggle={event => { if (event.currentTarget.open) onPause?.(); }}
+      className="rounded-xl border border-zinc-200 p-3 text-sm dark:border-zinc-800">
+      <summary className="cursor-pointer py-2 font-semibold">Predict the next step</summary>
+      <label className="mt-2 grid gap-2">What do you think happens next?
+        <textarea rows={2} className="w-full rounded-lg border border-zinc-300 bg-transparent p-2 dark:border-zinc-700" />
+      </label>
+      <button type="button" aria-expanded={revealed} onClick={() => setRevealed(!revealed)} className="study-secondary mt-2">
+        {revealed ? "Hide explanation" : "Reveal explanation"}
+      </button>
+      {revealed && <p className="mt-2 leading-relaxed">{step.whatHappensNext}</p>}
+    </details>
   );
 }

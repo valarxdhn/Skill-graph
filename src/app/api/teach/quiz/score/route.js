@@ -3,6 +3,7 @@ import { readJsonBody } from "../../../../../lib/readJsonBody.js";
 import { checkRequestLimit } from "../../../../../lib/requestLimiter.js";
 import { DynamicQuizScoreRequestSchema } from "../../../../../lib/schemas.js";
 import { scoreDynamicQuiz } from "../../../../../lib/teaching/quizEngine.js";
+import { failureResponse, generationFailure } from "../../../../../lib/teachingResponses.js";
 
 export async function POST(request) {
   const limit = checkRequestLimit(request, "teach-quiz-score");
@@ -36,5 +37,8 @@ export async function POST(request) {
     return errorResponse("QUIZ_NOT_FOUND", "Quiz session expired or not found. Please generate a new quiz.", 404);
   }
 
+  if (scored.aiEvalUnavailable) {
+    return failureResponse(generationFailure(scored.gradingFailure), "AI_UNAVAILABLE", "Your written answers could not be graded.");
+  }
   return successResponse(scored);
 }

@@ -257,6 +257,7 @@ export const UniversalVisualSpecSchema = z
 
 export const DynamicVisualizeRequestSchema = z
   .object({
+    language: z.enum(["general","java","python","javascript","sql"]).default("general"),
     topic: safeString(2, 120),
     subject: safeString(1, 80).optional(),
     learnerLevel: z.enum(["beginner", "intermediate", "advanced"]).default("beginner"),

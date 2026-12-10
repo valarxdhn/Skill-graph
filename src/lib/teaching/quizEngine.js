@@ -166,7 +166,7 @@ export async function scoreDynamicQuiz({ quizId, topic, difficulty, answers, his
   const detMap = new Map(deterministicEval.details.map((d) => [d.id, d.passed]));
 
   let openEvalMap = new Map();
-  let aiEvalFailed = false;
+  let gradingFailure;
   if (openEndedItems.length > 0) {
     const aiRes = await generateJSON({
       task: "semantic_evaluation",
@@ -177,15 +177,22 @@ export async function scoreDynamicQuiz({ quizId, topic, difficulty, answers, his
         topic,
         difficulty,
         items: openEndedItems,
+        outputSchema: { evaluations: [{questionId: "original question ID", correct: "boolean", understanding: "none | partial | solid | mastered", feedback: "brief explanation, max 400 characters", misconceptions: ["0 to 3 short strings"]}] },
+        requirements: "Return exactly one evaluation for each supplied question ID.",
       }),
       schema: OpenEndedEvaluationSchema,
     });
     if (aiRes.usedFallback) {
-      aiEvalFailed = true;
+      gradingFailure = aiRes;
     } else {
       openEvalMap = new Map(aiRes.data.evaluations.map((ev) => [ev.questionId, ev]));
+      if (openEndedItems.some(item => !openEvalMap.has(item.questionId))) {
+        gradingFailure = { reason: "AI_INVALID_OUTPUT" };
+      }
     }
   }
+
+  if (gradingFailure) return { aiEvalUnavailable: true, gradingFailure };
 
   const results = stored.questions.map((q) => {
     const studentAnswer = String(answerMap.get(q.id) ?? "").trim();
@@ -278,7 +285,7 @@ export async function scoreDynamicQuiz({ quizId, topic, difficulty, answers, his
     repeatedMisconceptions: advancement.repeatedMisconceptions,
     misconceptions: [...new Set(allMisconceptions)].slice(0, 5),
     results,
-    aiEvalUnavailable: aiEvalFailed,
+    aiEvalUnavailable: false,
     questionCount: questionMap.size,
   };
 }

@@ -31,6 +31,22 @@ afterEach(() => {
 });
 
 describe("application storage", () => {
+  it("keeps completed activities attached to their saved session after reload", () => {
+    installStorage(createMemoryStorage());
+    const state = createDefaultAppState();
+    const at = "2026-01-01T00:00:00.000Z";
+    state.progress.learningSessions = [];
+    for (const id of ["first", "second"]) {
+      state.progress.learningSessions.push({
+        id, title: "Binary search", topic: "Binary search", subject: "Algorithms",
+        level: "beginner", createdAt: at, updatedAt: at,
+        activity: [{ kind: "Practice", note: id, at }],
+      });
+    }
+    saveAppState(state);
+    expect(loadAppState().state.progress.learningSessions.map(s => s.activity[0].note)).toEqual(["first", "second"]);
+  });
+
   it("retains optional academic details and learning preferences across a reload", () => {
     const state = createDefaultAppState();
     Object.assign(state.profile, { academicYear: "2", semester: "3", preferredLanguage: "java" });

@@ -155,3 +155,11 @@ main :where(.text-\[10px\],.text-\[11px\]) {font-size:.75rem}
 .assessment-option input {accent-color:var(--primary)}
 .roadmap-sequence>li {border-left:3px solid var(--ring)}
 @media(min-width:45rem){.profile-editor {grid-template-columns:repeat(2,minmax(0,1fr))}.profile-editor>h2,.profile-editor>div:has(h2),.profile-editor>div:last-child {grid-column:1/-1}}
+
+.visual-stage {
+  background-image: radial-gradient(circle, color-mix(in srgb, currentColor 13%, transparent) 1px, transparent 1px);
+  background-size: 16px 16px;
+}
+.visual-player :is(button, select) { min-height: 2.75rem; }
+.visual-player :focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.visual-player { overflow-wrap: anywhere; }
