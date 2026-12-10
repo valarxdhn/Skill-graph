@@ -119,8 +119,38 @@ export function generateRoadmap({ careerId, verified, partial, missing }) {
   return postData("/api/roadmap", { careerId, verified, partial, missing });
 }
 
-export function generateTeachingLesson(input) {
-  return postData("/api/teach", input);
+export async function generateTeachingLesson(input, onStage) {
+  if (!onStage) return postData("/api/teach", input);
+  const response = await fetch("/api/teach", {
+    method: "POST", headers: { "Content-Type": "application/json", Accept: "application/x-ndjson" },
+    body: JSON.stringify(input),
+  });
+  function unpack(payload, status, retryAfter) {
+    if (!payload?.success) throw new ApiError(payload?.error?.message || "Unable to prepare this lesson.", {
+      code: payload?.error?.code, status, retryAfterSeconds: Number(retryAfter) || null,
+    });
+    return payload.data;
+  }
+  if (!response.headers.get("content-type")?.includes("application/x-ndjson")) {
+    return unpack(await response.json(), response.status, response.headers.get("retry-after"));
+  }
+  const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
+  let pending = "";
+  try {
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      pending += value;
+      let end;
+      while ((end = pending.indexOf("\n")) >= 0) {
+        const event = JSON.parse(pending.slice(0, end));
+        pending = pending.slice(end + 1);
+        if (event.result) return unpack(event.result, event.status, event.retryAfter);
+        if (event.stage) onStage(event.stage);
+      }
+    }
+  } finally { reader.releaseLock(); }
+  throw new ApiError("The connection closed before the lesson arrived. Please retry.");
 }
 
 export function submitTeachingAnswer(input) {

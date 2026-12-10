@@ -1,0 +1,49 @@
+.profile-page {width:min(100%,76rem);margin-inline:auto;padding:clamp(1rem,3vw,2.8rem);color:var(--ink)}
+.profile-heading {margin:0 0 1.65rem}
+.profile-heading h1 {font-size:clamp(1.85rem,3vw,2.65rem);font-weight:650;letter-spacing:-.045em;line-height:1.15}
+.profile-heading p,.profile-card-heading p,.profile-id-text p {color:var(--muted);font-size:.925rem;margin-top:.4rem}
+.profile-layout {display:grid;grid-template-columns:minmax(12rem,15rem) minmax(0,1fr);align-items:start;gap:clamp(1rem,2vw,1.75rem)}
+.profile-rail,.profile-card {background:var(--surface);border:1px solid var(--line);border-radius:16px}
+.profile-rail {overflow:hidden;position:sticky;top:5rem}
+.profile-banner {height:4.25rem;background-color:#393583;background-image:repeating-linear-gradient(130deg,transparent 0 13px,#ffffff12 14px 15px,transparent 16px 28px),linear-gradient(100deg,#302f6a,#625db3)}
+.profile-avatar {display:grid;place-items:center;position:relative;margin:-1.45rem 1.2rem 0;width:3.55rem;height:3.55rem;border:.22rem solid var(--surface);border-radius:17px;background:var(--tint);color:var(--primary);font-size:1.25rem;font-weight:650}
+.profile-id-text {padding:.6rem 1.25rem 1.2rem;overflow-wrap:anywhere}
+.profile-id-text h2,.profile-card-heading h2 {font-size:1.22rem;font-weight:650;letter-spacing:-.025em}
+.profile-rail nav {display:grid;padding:.7rem;gap:.2rem;border-top:1px solid var(--line)}
+.profile-rail nav button {display:flex;align-items:center;gap:.65rem;min-height:44px;padding:.55rem .7rem;border-radius:8px;font-weight:550;font-size:.91rem;text-align:left}
+.profile-rail nav button svg:last-child {margin-left:auto}
+.profile-rail nav button:hover,.profile-rail nav button[aria-current] {background:var(--tint);color:var(--primary)}
+.profile-local {display:flex;align-items:center;gap:.5rem;color:var(--muted);font-size:.8rem;padding:1rem 1.25rem;border-top:1px solid var(--line)}
+.profile-content {min-width:0;display:grid;gap:1rem}
+.profile-card-heading,.profile-actions {display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:.75rem;padding:1.25rem clamp(1rem,2vw,1.65rem)}
+.profile-card-heading {border-bottom:1px solid var(--line)}
+.profile-section {padding:1.25rem clamp(1rem,2vw,1.65rem)}
+.profile-section + .profile-section {border-top:1px solid var(--line)}
+.profile-section h2 {display:flex;align-items:center;gap:.65rem;font-weight:625;font-size:1rem;margin-bottom:1rem}
+.profile-section h2 svg {color:var(--primary)}
+.profile-fields {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}
+.profile-fields dt {font-size:.83rem;color:var(--muted)}
+.profile-fields dd {overflow-wrap:anywhere;margin-top:.22rem;font-size:.95rem}
+.profile-control {width:100%;min-width:0;min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);padding:.56rem .72rem;font-size:.94rem}
+.profile-control[aria-invalid=true] {border-color:var(--error)}
+.profile-page [role=alert] {color:var(--error)}
+.profile-actions {justify-content:flex-start;background:var(--sidebar);border-top:1px solid var(--line);border-radius:0 0 16px 16px}
+.profile-actions a {color:var(--primary);font-weight:550;font-size:.9rem;text-decoration:underline;text-underline-offset:3px}
+.profile-actions small {margin-left:auto;color:var(--muted)}
+.profile-feedback {padding:0 1rem 1rem}
+.profile-content details>summary {padding-block:.35rem;cursor:pointer;font-weight:600}
+.profile-diagnostics {padding:1rem 1.25rem}
+@media(max-width:54rem) {
+ .profile-layout {grid-template-columns:minmax(0,1fr)}
+ .profile-rail {position:static}
+ .profile-banner {height:.65rem}
+ .profile-identity {display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center}
+ .profile-banner {grid-column:1/-1}
+ .profile-avatar {margin:.8rem 0 .8rem 1rem;width:2.8rem;height:2.8rem;border:0}
+ .profile-id-text {padding:.8rem 1rem}
+ .profile-id-text p {margin-top:.1rem}
+ .profile-local,.profile-rail nav button svg:last-child {display:none}
+ .profile-rail nav {grid-template-columns:1fr 1fr}
+ .profile-rail nav button {justify-content:center}
+}
+@media(max-width:36rem){.profile-fields {grid-template-columns:minmax(0,1fr)}.profile-heading {margin-bottom:1rem}.profile-page {padding:1rem}.profile-control {font-size:1rem}}

@@ -45,6 +45,18 @@ describe("AI provider abstraction", () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
+  it("honors Gemini retry timing carried in the response body", async () => {
+    vi.stubEnv("AI_PROVIDER", "gemini");
+    vi.stubEnv("GEMINI_API_KEY", "fixture-key");
+    const fetchSource = vi.fn(async () => Response.json({error: { details: [
+      { "@type": "type.googleapis.com/google.rpc.RetryInfo", retryDelay: "31.2s" },
+    ] }}, {status: 429}));
+    vi.stubGlobal("fetch", fetchSource);
+    const result = await generateJSON({system: "test", prompt: "lesson", schema: z.object({title: z.string()})});
+    expect(result).toMatchObject({reason: "AI_RATE_LIMITED", retryAfterSeconds: 32});
+    expect(fetchSource).toHaveBeenCalledTimes(1);
+  });
+
   it("sends credentials in a server-side header and validates structured responses", async () => {
     vi.stubEnv("AI_PROVIDER", "gemini");
     vi.stubEnv("GEMINI_API_KEY", "fixture-secret");
@@ -88,6 +100,19 @@ describe("AI provider abstraction", () => {
       reason: "AI_INVALID_OUTPUT",
     });
     expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("tells the provider which field failed validation on the second attempt", async () => {
+    vi.stubEnv("AI_PROVIDER", "gemini");
+    vi.stubEnv("GEMINI_API_KEY", "fixture-key");
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(Response.json({ candidates: [{content: {parts: [{text: "{}"}]}}] }))
+      .mockResolvedValueOnce(Response.json({ candidates: [{content: {parts: [{text: '{"title":"Lesson"}'}]}}] }));
+    vi.stubGlobal("fetch", fetchMock);
+    const result = await generateJSON({ system: "test", prompt: "lesson", schema: z.object({title: z.string()}) });
+    expect(result.data).toEqual({ title: "Lesson" });
+    const retry = JSON.parse(fetchMock.mock.calls[1][1].body);
+    expect(retry.contents[0].parts[0].text).toContain('"field":"title"');
   });
 
   it("constructs OpenRouter requests with server-side Bearer auth and model ID", async () => {

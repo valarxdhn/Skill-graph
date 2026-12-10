@@ -11,6 +11,7 @@ export default function CurriculumBrowser({ initialScheme, initialCourse, initia
   const [curriculumId, setCurriculumId] = useState(curricula.find(c => c.id === initialScheme)?.id || curricula[0].id);
   const [semester, setSemester] = useState(initialSemester || 0);
   const [year, setYear] = useState(initialSemester ? Math.ceil(initialSemester / 2) : Number(profile.academicYear) || 1);
+  const [openCourse, setOpenCourse] = useState(initialCourse || null);
   const [query, setQuery] = useState(initialTopic || initialCourse || "");
   const curriculum = curricula.find(({ id }) => id === curriculumId);
   const coverage = curriculumCoverage(curriculum);
@@ -19,10 +20,10 @@ export default function CurriculumBrowser({ initialScheme, initialCourse, initia
   return (
     <main className="mx-auto w-full max-w-6xl space-y-5 px-4 py-8 sm:px-6">
       <Link href="/learn" className="text-sm underline underline-offset-4">Back to AI Tutor</Link>
-      <header className="space-y-2">
+      <header className="page-heading space-y-2">
         <h1 className="text-3xl font-semibold">My Subjects</h1>
         <p className="max-w-2xl text-sm text-zinc-600 dark:text-zinc-300">
-          Browse verified course entries and reviewed module topics. Curriculum coverage and tutor source coverage are tracked separately.
+          Choose a semester, then open a subject to see reviewed topics and its official syllabus.
         </p>
       </header>
       <nav aria-label="Academic year" className="flex flex-wrap gap-2">{[1,2,3,4,0].map(y =>
@@ -51,51 +52,34 @@ export default function CurriculumBrowser({ initialScheme, initialCourse, initia
       </p>
       {curriculum.id === "vtu-cse-2025" && <p className="text-sm text-zinc-600 dark:text-zinc-300">Final year entries reflect Scheme A. VTU allows swapping semesters 7 and 8 under that scheme.</p>}
       {courses.length === 0 && <p>No courses match your filters.</p>}
-      <ul className="grid items-start gap-3 lg:grid-cols-2">
-        {courses.map((course) => {
-          const normalizedQuery = query.trim().toLocaleLowerCase();
-          const showAllTopics = !normalizedQuery || course.code.toLocaleLowerCase().includes(normalizedQuery) || course.title.toLocaleLowerCase().includes(normalizedQuery);
-          return (
-          <li key={`${course.semester}:${course.code}`} className="rounded-xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-950">
-            <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400">Semester {course.semester} · {course.code} · {course.classification}</p>
-            <h2 className="mt-1 font-semibold">{course.title}</h2>
-            {course.modules.length > 0 && <p className="mt-1 text-sm">
-              {course.modules.flatMap(m => m.topics).filter(t => progress.learningHistory.some(h => h.topic.toLowerCase() === t.title.toLowerCase())).length} reviewed topics with a completed learning check
-            </p>}
-            <div className="mt-2 flex flex-wrap gap-4 text-sm">
-              <a href={course.source.url} className="underline underline-offset-4">Official course listing</a>
-              {course.syllabus && course.syllabus.url !== course.source.url && <a href={course.syllabus.url} className="underline underline-offset-4">Official syllabus</a>}
-            </div>
-            {course.modules.length > 0 ? (
-              <details open={initialCourse === course.code || undefined} className="mt-3 text-sm">
-                <summary className="cursor-pointer font-medium">{course.modules.reduce((sum,m) => sum + m.topics.length, 0)} reviewed topics</summary>
-                <ul className="mt-2 space-y-2">
-                  {course.modules.map((module) => {
-                    const visibleTopics = module.topics.filter(({ title, subtopics = [] }) =>
-                      showAllTopics || title.toLocaleLowerCase().includes(normalizedQuery) || subtopics.some((subtopic) => subtopic.toLocaleLowerCase().includes(normalizedQuery))
-                    );
-                    if (!visibleTopics.length) return null;
-                    return (
-                    <li key={module.number}>
-                      <strong>Module {module.number}.</strong>{" "}
-                      {visibleTopics.map(({ title, tutorSubject }, index) => (
-                        <span key={title}>
-                          {index > 0 && ", "}
-                          {tutorSubject ? (
-                            <Link className="underline underline-offset-4" href={{ pathname: "/learn", query: { start: 1, subject: tutorSubject, topic: title } }}>{title}</Link>
-                          ) : title}
-                        </span>
-                      ))}
-                    </li>
-                    );
-                  })}
-                </ul>
-              </details>
-            ) : <p className="mt-3 text-xs text-zinc-500 dark:text-zinc-400">Module topics are pending review.</p>}
-          </li>
-          );
-        })}
-      </ul>
+      {[...new Set(courses.map(c => c.semester))].map(term => (
+        <section key={term} className="course-section">
+          <h2>Semester {term}</h2>
+          <ul>{courses.filter(c => c.semester === term).map(course => {
+            const topics = course.modules.flatMap(m => m.topics);
+            const checked = topics.filter(t => progress.learningHistory.some(h => h.topic.toLowerCase() === t.title.toLowerCase())).length;
+            const key = term + "-" + course.code;
+            const needle = query.trim().toLowerCase();
+            const matchCourse = !needle || [course.code, course.title].some(value => value.toLowerCase().includes(needle));
+            const modules = course.modules.map(unit => ({ ...unit, topics: unit.topics.filter(t => matchCourse || [t.title, ...(t.subtopics || [])].some(value => value.toLowerCase().includes(needle))) })).filter(unit => unit.topics.length);
+            const expanded = openCourse === key || openCourse === course.code;
+            return <li key={key}>
+              <button className="course-row" aria-expanded={expanded} aria-controls={"course-"+key} onClick={() => setOpenCourse(expanded ? null : key)}>
+                <span className="course-code">{course.code}</span>
+                <span><strong>{course.title}</strong><small>{topics.length ? topics.length+" reviewed topics · "+checked+" checked" : "Module details pending review"}</small></span>
+                <span aria-hidden="true">{expanded ? "−" : "+"}</span>
+              </button>
+              <div id={"course-"+key} hidden={!expanded}>{expanded && <div className="course-body">
+                <div className="flex flex-wrap gap-4"><a href={course.source.url}>Official course listing</a>
+                {course.syllabus && course.syllabus.url !== course.source.url && <a href={course.syllabus.url}>Official syllabus</a>}</div>
+                {modules.map(unit => <section key={unit.number}><h3>Module {unit.number}</h3><ul className="flex flex-wrap gap-2">{unit.topics.map(t =>
+                  <li key={t.title}><Link className="topic-chip" href={{pathname:"/learn",query:{start:"1",subject:t.tutorSubject || "general",topic:t.title}}}>{t.title}</Link></li>)}</ul></section>)}
+                <Link className="study-secondary" href={{pathname:"/learn",query:{start:"1",topic:course.title}}}>Study this subject</Link>
+              </div>}</div>
+            </li>;
+          })}</ul>
+        </section>
+      ))}
     </main>
   );
 }

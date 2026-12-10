@@ -20,7 +20,10 @@ afterEach(() => {
 
 describe("external knowledge intelligence engine", () => {
   it.each([
+    ["python", "Python", "https://docs.python.org/3/tutorial/introduction.html"],
     ["python", "Python data structures", "https://docs.python.org/3/tutorial/datastructures.html"],
+    ["java", "Java", "https://docs.oracle.com/javase/tutorial/java/nutsandbolts/index.html"],
+    ["java", "Generics", "https://docs.oracle.com/javase/tutorial/java/generics/why.html"],
     ["java", "Classes and objects", "https://docs.oracle.com/javase/tutorial/java/javaOO/classes.html"],
     ["sql", "SQL joins", "https://www.postgresql.org/docs/current/tutorial-join.html"],
   ])("uses the approved %s documentation for teaching retrieval", async (language, topic, url) => {
@@ -31,6 +34,24 @@ describe("external knowledge intelligence engine", () => {
     const result = await retrieveLearningSources(topic, language);
     expect(fetchSource).toHaveBeenCalledWith(url, expect.objectContaining({ redirect: "error" }));
     expect(result.sources[0]).toMatchObject({ url, reliability: "official", freshness: "fresh" });
+  });
+
+  it("retrieves both project references for the combined NumPy and pandas skill", async () => {
+    vi.stubGlobal("fetch", vi.fn(async url => new Response(
+      "<main>Getting started with the data structures and numerical operations documented by the project at " + url + "</main>"
+    )));
+    const result = await retrieveLearningSources("NumPy & Pandas", "python");
+    expect(result.sources.map(source => new URL(source.url).host).sort()).toEqual(["numpy.org", "pandas.pydata.org"]);
+  });
+
+  it("searches attributed references when a specialized connector has no topic match", async () => {
+    const fetchSource = vi.fn(async () => jsonResponse({ query: { pages: [{
+      title: "Python decorator", extract: "A Python decorator wraps a function to add behavior. Decorators can transform how the wrapped function is called.",
+    }] } }));
+    vi.stubGlobal("fetch", fetchSource);
+    const result = await retrieveLearningSources("decorators", "python", { allowReferenceSearch: true });
+    expect(new URL(fetchSource.mock.calls[0][0]).searchParams.get("gsrsearch")).toBe("decorators python");
+    expect(result.sources[0]).toMatchObject({ title: "Python decorator", reliability: "reference" });
   });
 
   it("registers multiple source adapters across categories", () => {

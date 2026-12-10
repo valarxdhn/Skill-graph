@@ -12,7 +12,7 @@ import SessionHistory from "../../components/tutor/SessionHistory.jsx";
 import SessionSetup from "../../components/tutor/SessionSetup.jsx";
 import TutorHome from "../../components/tutor/TutorHome.jsx";
 import useApp from "../../hooks/useApp.js";
-import { getSubjectEntry } from "../../lib/knowledge/subjectCatalog.js";
+import { getSubjectEntry, suggestTutorSubject } from "../../lib/knowledge/subjectCatalog.js";
 import { analyzeStudentCareerGap } from "../../lib/studentSkillAnalysis.js";
 import { generateAdaptiveRecommendations } from "../../lib/teaching/learningState.js";
 import { getTopicCodePresets } from "../../lib/trace/topicPresets.js";
@@ -37,7 +37,7 @@ function LearnRoute() {
 
 function LearnTutorContent({ searchParams, saved }) {
   const initialTopic = saved?.topic || searchParams.get("topic") || "";
-  const initialSubject = saved?.subject || searchParams.get("subject") || "";
+  const initialSubject = saved?.subject || searchParams.get("subject") || (initialTopic ? suggestTutorSubject(initialTopic) : "");
   const startInSetup = searchParams.get("start") === "1";
 
   const {
@@ -52,6 +52,7 @@ function LearnTutorContent({ searchParams, saved }) {
   } = useApp();
 
   const initialResume = useRef(saved);
+  const autoLaunchedRef = useRef(false);
   useEffect(() => {
     if (initialResume.current) {
       saveLearningSession({ ...initialResume.current, updatedAt: new Date().toISOString() });
@@ -62,7 +63,7 @@ function LearnTutorContent({ searchParams, saved }) {
     saved ? "workspace" : searchParams.get("history") || searchParams.get("resume") ? "history" : startInSetup ? "setup" : initialTopic ? "workspace" : initialSubject ? "subject" : "home"
   );
   const [subjectId, setSubjectId] = useState(initialSubject || "web-development");
-  const [language, setLanguage] = useState(saved?.language || getSubjectEntry(initialSubject).defaultLanguage);
+  const [language, setLanguage] = useState(saved?.language || (getSubjectEntry(initialSubject).liveRetrieval ? getSubjectEntry(initialSubject).defaultLanguage : "general"));
   const [objective, setObjective] = useState(saved?.objective);
   const [topic, setTopic] = useState(initialTopic);
   const [learnerLevel, setLearnerLevel] = useState(saved?.level || "beginner");
@@ -77,6 +78,7 @@ function LearnTutorContent({ searchParams, saved }) {
   const [error, setError] = useState(null);
   const [retryCountdowns, setRetryCountdowns] = useState({});
   const [notice, setNotice] = useState(null);
+  const [lessonStage, setLessonStage] = useState("");
   const [action, setAction] = useState("");
   const inFlightRef = useRef(false);
 
@@ -139,6 +141,15 @@ function LearnTutorContent({ searchParams, saved }) {
   const modelTopic = progress?.studentModel?.topics?.[topic.trim().toLocaleLowerCase()] || null;
   const activeSession = sessions.find((s) => s.id === activeSessionId) || null;
 
+  useEffect(() => {
+    if (autoLaunchedRef.current || saved || lesson || searchParams.get("auto") !== "1" || initialTopic.trim().length < 3) return;
+    autoLaunchedRef.current = true;
+    const suggested = suggestTutorSubject(initialTopic);
+    handleOpenTopic({ topic: initialTopic.trim(), subjectId: suggested === "general" ? initialSubject : suggested });
+    // The route key remounts this workspace for each new launch URL.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   if (!hydrated) {
     return (
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6">
@@ -164,7 +175,10 @@ function LearnTutorContent({ searchParams, saved }) {
 
   function handleRequestError(err, request, retry) {
     setError({
-      message: err?.message || "The request could not be completed.",
+      message: err?.code === "NO_RELEVANT_SOURCES" ? err.message
+        : err?.code?.startsWith("SOURCE_") ? "The references could not be retrieved. Try again or search for a more specific topic."
+        : err?.status === 429 ? "Too many requests. Give the tutor a moment and retry."
+        : "The tutor could not finish this request. Your work is still here.",
       code: err?.code,
       request,
       retry,
@@ -180,8 +194,8 @@ function LearnTutorContent({ searchParams, saved }) {
   function handleOpenTopic({ topic: nextTopic, subjectId: nextSubId, level, language, objective, session }) {
     if (inFlightRef.current) return;
     const nextSubject = getSubjectEntry(nextSubId || subjectId);
-    const nextLevel = session?.level || level || "beginner";
-    const nextLanguage = session?.language || language || nextSubject.defaultLanguage;
+    const nextLevel = session?.level || level || profile.preferredLevel || "beginner";
+    const nextLanguage = session?.language || language || (nextSubject.liveRetrieval ? nextSubject.defaultLanguage : "general");
     const now = new Date().toISOString();
     const nextSession = session ? { ...session, updatedAt: now } : {
       id: crypto.randomUUID(),
@@ -218,7 +232,7 @@ function LearnTutorContent({ searchParams, saved }) {
     setError(null);
     setNotice(null);
     setView("workspace");
-    if (!session && nextSubject.liveRetrieval) handleGenerateLesson(null, nextSession);
+    if (!session) handleGenerateLesson(null, nextSession);
   }
 
   async function handleGenerateLesson(overrideMode = null, setup = null) {
@@ -232,6 +246,7 @@ function LearnTutorContent({ searchParams, saved }) {
         ).slice(-5)
       : history;
     if (cleanTopic.length < 3 || !startRequest("lesson")) return;
+    setLessonStage("request");
     const chosenMode = overrideMode || "beginner";
 
     try {
@@ -251,8 +266,9 @@ function LearnTutorContent({ searchParams, saved }) {
         learnerLevel: setup?.level || learnerLevel,
         knownConcepts,
         history: requestHistory,
-      });
+      }, setLessonStage);
 
+      setLessonStage("opening");
       setLesson(result.lesson);
       setFeedback(null);
       setAnswer("");
@@ -570,6 +586,7 @@ function LearnTutorContent({ searchParams, saved }) {
           activeSession={activeSession}
           modelTopic={modelTopic}
           loading={loading}
+          lessonStage={lessonStage}
           action={action}
           error={error}
           retryCountdowns={retryCountdowns}

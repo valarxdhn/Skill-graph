@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import skills from "../../data/skills.json" with { type: "json" };
 import EmptyState from "../common/EmptyState.jsx";
+import { suggestTutorSubject } from "../../lib/knowledge/subjectCatalog.js";
 import SearchInput from "../common/SearchInput.jsx";
 import SkillStatusBadge from "../common/SkillStatusBadge.jsx";
 import { ArrowRightIcon, ChevronLeftIcon } from "../common/Icons.jsx";
@@ -52,7 +53,7 @@ export default function SubjectExplorer({
           Back to Tutor Home
         </button>
         <span className="rounded-full border border-zinc-200 px-3 py-1 text-xs font-medium dark:border-zinc-800">
-          {subject.liveRetrieval ? "Source-backed tutor" : "Reference only"}
+          {subject.liveRetrieval ? "Source-backed tutor" : "General educational references"}
         </span>
       </div>
 
@@ -65,7 +66,7 @@ export default function SubjectExplorer({
           {subject.description}
         </p>
 
-        {subject.liveRetrieval ? (
+        {(
           <form
             onSubmit={(e) => {
               e.preventDefault();
@@ -92,7 +93,7 @@ export default function SubjectExplorer({
               Open Topic
             </button>
           </form>
-        ) : null}
+        )}
       </section>
 
       {subject.sources.length > 0 ? (
@@ -174,7 +175,10 @@ export default function SubjectExplorer({
                   </div>
                   <button
                     type="button"
-                    onClick={() => onOpenTopic({ topic: topicItem.name, subjectId: subject.id })}
+                    onClick={() => {
+                      const suggested = suggestTutorSubject(topicItem.name);
+                      onOpenTopic({ topic: topicItem.name, subjectId: suggested === "general" ? subject.id : suggested });
+                    }}
                     className="inline-flex min-h-9 w-fit items-center gap-1.5 rounded-lg bg-zinc-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-200"
                   >
                     Open Topic <ArrowRightIcon className="h-3.5 w-3.5" />
@@ -186,8 +190,8 @@ export default function SubjectExplorer({
         </section>
       ) : (
         <EmptyState
-          title="Interactive curriculum not yet available"
-          description="This subject does not have catalogued interactive topics yet. Use the verified external references above or explore Web Development and Data Structures & Algorithms."
+          title="No catalogued topics yet"
+          description="Enter a topic above to search for learning references."
         />
       )}
     </div>

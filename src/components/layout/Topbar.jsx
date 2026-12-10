@@ -10,9 +10,9 @@ import SearchInput from "../common/SearchInput.jsx";
 const ROUTE_TITLES = {
   "/": "Home",
   "/dashboard": "Dashboard",
-  "/learn": "Learn",
+  "/learn": "AI Tutor",
   "/learn/curriculum": "My Subjects",
-  "/explore": "Explore Concepts",
+  "/explore": "Explore topics",
   "/skills": "My Skills",
   "/analysis": "Skill progress",
   "/roadmap": "Learning Roadmap",
@@ -51,7 +51,7 @@ export default function Topbar({ mobileOpen, onOpenMobile }) {
   }
 
   return (
-    <header className="sticky top-0 z-30 flex min-h-16 flex-wrap items-center justify-between gap-4 border-b border-zinc-200 bg-white px-4 dark:border-zinc-800 dark:bg-zinc-950 sm:px-6">
+    <header className="app-topbar sticky top-0 z-30 flex min-h-16 flex-wrap items-center justify-between gap-4 border-b border-zinc-200 bg-white px-4 dark:border-zinc-800 dark:bg-zinc-950 sm:px-6">
       <div className="flex items-center gap-3 min-w-0">
         <button
           type="button"

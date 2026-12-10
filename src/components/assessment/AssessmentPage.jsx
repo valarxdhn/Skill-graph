@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import EmptyState from "../common/EmptyState.jsx";
 import LoadingState from "../common/LoadingState.jsx";
+import ProgressBar from "../common/ProgressBar.jsx";
 import PageHeader from "../common/PageHeader.jsx";
 import StatusMessage from "../common/StatusMessage.jsx";
 import useApp from "../../hooks/useApp.js";
@@ -240,7 +241,9 @@ export default function AssessmentPage({ skillParam }) {
       />
       {stage === "questions" ? (
         <>
-          <p role="status">Question {index+1} of {questions.length}</p>
+          <div className="study-panel"><p role="status" className="mb-3 font-semibold">Question {index+1} of {questions.length}</p>
+            <ProgressBar value={(questions.length-unanswered)*100/questions.length} label={questions.length-unanswered+" of "+questions.length+" answered"} showPercent={false}/>
+          </div>
           <div className="space-y-5">
             {questions.slice(index, index + 1).map((question) => (
               <fieldset
@@ -254,7 +257,7 @@ export default function AssessmentPage({ skillParam }) {
                   {question.options.map((option, optionIndex) => (
                     <label
                       key={`${question.id}-${optionIndex}`}
-                      className="flex min-h-11 cursor-pointer items-start gap-3 rounded-md border border-zinc-200 px-3 py-2 text-sm dark:border-zinc-800"
+                      className="assessment-option flex min-h-11 cursor-pointer items-start gap-3 rounded-md border border-zinc-200 px-3 py-2 text-sm dark:border-zinc-800"
                     >
                       <input
                         type="radio"

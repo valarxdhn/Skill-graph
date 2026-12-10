@@ -32,14 +32,14 @@ export const CurriculumSchema = z.object({
 });
 
 function course(semester, code, title, page, options = {}) {
-  const { classification = "course", syllabus, topics = [], tutorSubjects = {} } = options;
+  const { classification = "course", syllabus, topics = [], tutorSubjects = {}, defaultTutorSubject } = options;
   return {
     semester, code, title, classification,
     source: { url: page ? `${schemeUrl}#page=${page}` : syllabus, verifiedOn },
     syllabus: syllabus ? { url: syllabus, verifiedOn } : undefined,
     modules: topics.map(([number, ...concepts]) => ({
       number,
-      topics: concepts.map((title) => ({ title, tutorSubject: tutorSubjects[title] })),
+      topics: concepts.map((title) => ({ title, tutorSubject: tutorSubjects[title] || defaultTutorSubject })),
     })),
   };
 }
@@ -63,13 +63,7 @@ export const curricula = [CurriculumSchema.parse({
     course(3, "1BCS302", "Object-Oriented Programming with Java", 2, {
       syllabus: `${sem3Url}#page=6`,
       topics: [[1, "Java primitive types", "Control flow", "Arrays"], [2, "Classes and objects", "Constructors", "Overloading"], [3, "Inheritance", "Interfaces", "Packages"], [4, "Exceptions", "Threads"], [5, "Enumerations", "Generics", "Autoboxing"]],
-      tutorSubjects: {
-        "Java primitive types": "java",
-        "Control flow": "java",
-        Arrays: "java",
-        "Classes and objects": "java",
-        Inheritance: "java",
-      },
+      defaultTutorSubject: "java",
     }),
     course(3, "1BCS303", "Digital Design and Computer Organization", 2, { syllabus: sem3Url }),
     course(3, "1BCS304", "Operating Systems", 2, { syllabus: sem3Url }),

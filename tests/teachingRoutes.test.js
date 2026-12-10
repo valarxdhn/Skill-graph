@@ -133,6 +133,22 @@ describe("dynamic teaching routes", () => {
     expect(mocks.generateJSON.mock.calls[0][0].cacheResponse).toBe(false);
   });
 
+  it("streams real retrieval and lesson stages before the terminal result", async () => {
+    mocks.retrieveLearningSources.mockImplementation(async (_topic, _language, options) => {
+      options.onRank();
+      return { sources: [source], cache: "miss" };
+    });
+    mocks.generateJSON.mockResolvedValue({ data: lesson, usedFallback: false, cached: false });
+    const req = request("http://localhost/api/teach", {
+      topic: "virtual memory", language: "general", learnerLevel: "beginner", knownConcepts: [], history: [],
+    });
+    req.headers.set("Accept", "application/x-ndjson");
+    const response = await postTeach(req);
+    const events = (await response.text()).trim().split("\n").map(line => JSON.parse(line));
+    expect(events.slice(0, -1).map(event => event.stage)).toEqual(["context", "resources", "relevance", "lesson"]);
+    expect(events.at(-1)).toMatchObject({ status: 200, result: { data: { lesson } } });
+  });
+
   it("reports missing provider configuration before requesting sources", async () => {
     mocks.checkProviderAvailability.mockReturnValue({ configured: false, reason: "no-key" });
     const response = await postTeach(

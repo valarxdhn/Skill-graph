@@ -49,8 +49,18 @@ const LANGUAGE_DOC_TARGETS = {
       "java fundamentals": "/javase/tutorial/java/nutsandbolts/index.html",
       "classes and objects": "/javase/tutorial/java/javaOO/classes.html",
       "object-oriented": "/javase/tutorial/java/javaOO/classes.html",
+      constructors: "/javase/tutorial/java/javaOO/constructors.html",
+      constructor: "/javase/tutorial/java/javaOO/constructors.html",
+      overloading: "/javase/tutorial/java/javaOO/methods.html",
+      interfaces: "/javase/tutorial/java/IandI/createinterface.html",
+      packages: "/javase/tutorial/java/package/packages.html",
+      exceptions: "/javase/tutorial/essential/exceptions/index.html",
+      threads: "/javase/tutorial/essential/concurrency/threads.html",
+      enumerations: "/javase/tutorial/java/javaOO/enum.html",
+      generics: "/javase/tutorial/java/generics/why.html",
+      autoboxing: "/javase/tutorial/java/data/autoboxing.html",
       inheritance: "/javase/tutorial/java/IandI/subclasses.html",
-      arrays: "Arrays.html",
+      arrays: "/javase/tutorial/java/nutsandbolts/arrays.html",
       list: "List.html",
       hashmap: "HashMap.html",
       collections: "Collections.html",
@@ -74,7 +84,13 @@ const LANGUAGE_DOC_TARGETS = {
 function resolveTarget(topic, language) {
   const config = LANGUAGE_DOC_TARGETS[String(language || "").toLocaleLowerCase()];
   if (!config) return null;
-  const lower = String(topic || "").toLocaleLowerCase();
+  const lower = String(topic || "").trim().toLocaleLowerCase();
+  if (config === LANGUAGE_DOC_TARGETS.python && ["python", "python basics", "introduction to python", "python programming"].includes(lower)) {
+    return { ...config, url: new URL("/3/tutorial/introduction.html", config.origin).href, matchedKeyword: "Python" };
+  }
+  if (config === LANGUAGE_DOC_TARGETS.java && ["java", "java programming", "java basics"].includes(lower)) {
+    return { ...config, url: new URL("/javase/tutorial/java/nutsandbolts/index.html", config.origin).href, matchedKeyword: "Java" };
+  }
   for (const [keyword, slug] of Object.entries(config.slugs)) {
     if (lower.includes(keyword)) {
       return {

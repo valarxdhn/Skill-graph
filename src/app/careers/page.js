@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useMemo, useState } from "react";
 import EmptyState from "../../components/common/EmptyState.jsx";
 import LoadingState from "../../components/common/LoadingState.jsx";
@@ -77,6 +78,7 @@ function CareerCard({ career, skillsById, isSelected, onSelect }) {
         ) : null}
       </details>
 
+      {isSelected && <Link className="study-secondary" href="/analysis">View my learning priorities</Link>}
       <button
         type="button"
         aria-pressed={isSelected}

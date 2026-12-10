@@ -62,12 +62,21 @@ async function providerResponse(response, provider) {
     );
   }
   if (response.status === 429) {
+    let retryAfterSeconds = getRetryAfter(response);
+    if (provider === "Gemini" && retryAfterSeconds === null) {
+      const payload = await response.json().catch(() => null);
+      const details = payload?.error?.details;
+      const retry = Array.isArray(details) && details.find(item => item?.["@type"] === "type.googleapis.com/google.rpc.RetryInfo");
+      if (/^\d+(?:\.\d+)?s$/.test(retry?.retryDelay || "")) {
+        retryAfterSeconds = Math.max(1, Math.ceil(parseFloat(retry.retryDelay)));
+      }
+    }
     throw new AIProviderError(
       "AI_RATE_LIMITED",
       `${provider} is rate limiting requests. Please retry later.`,
       {
         status: 429,
-        retryAfterSeconds: getRetryAfter(response),
+        retryAfterSeconds,
       }
     );
   }
@@ -107,6 +116,7 @@ function resolveModelForTask(provider, task = "general") {
   if (taskEnvMap[task]) return taskEnvMap[task];
   if (provider === "openrouter") return process.env.OPENROUTER_MODEL || null;
   if (provider === "gemini") return process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
+  if (provider === "groq") return process.env.GROQ_MODEL || "openai/gpt-oss-120b";
   if (provider === "openai") return process.env.OPENAI_MODEL || "gpt-4o-mini";
   return process.env.OLLAMA_MODEL || "llama3.1";
 }
@@ -126,6 +136,7 @@ function resolveFallbackModel(provider, primaryModel) {
 
 function getApiKeyForProvider(provider) {
   if (provider === "openrouter") return process.env.OPENROUTER_API_KEY;
+  if (provider === "groq") return process.env.GROQ_API_KEY;
   if (provider === "openai") return process.env.OPENAI_API_KEY;
   if (provider === "gemini") return process.env.GEMINI_API_KEY;
   return "local";
@@ -133,7 +144,7 @@ function getApiKeyForProvider(provider) {
 
 export function checkProviderAvailability(task = "general") {
   const provider = (process.env.AI_PROVIDER || "gemini").toLowerCase();
-  if (!["gemini", "openai", "ollama", "openrouter"].includes(provider)) {
+  if (!["gemini", "openai", "ollama", "openrouter", "groq"].includes(provider)) {
     return { configured: false, provider, model: null, reason: "invalid-provider" };
   }
   const hasKey = Boolean(getApiKeyForProvider(provider));
@@ -148,7 +159,7 @@ export function checkProviderAvailability(task = "general") {
 }
 
 function maxTokensForTask(task) {
-  return task === "lesson_generation" ? 2048 : 1024;
+  return task === "lesson_generation" ? 4096 : 1024;
 }
 
 async function callProvider(provider, apiKey, model, system, prompt, timeoutMs, maxTokens) {
@@ -184,8 +195,10 @@ async function callProvider(provider, apiKey, model, system, prompt, timeoutMs, 
       };
     }
 
-    if (provider === "openai") {
-      const response = await fetch("https://api.openai.com/v1/chat/completions", {
+    if (provider === "openai" || provider === "groq") {
+      const endpoint = provider === "groq" ? "https://api.groq.com/openai/v1/chat/completions" : "https://api.openai.com/v1/chat/completions";
+      const response = await fetch(endpoint, {
+        redirect: "error",
         method: "POST",
         headers: {
           Authorization: `Bearer ${apiKey}`,
@@ -202,7 +215,7 @@ async function callProvider(provider, apiKey, model, system, prompt, timeoutMs, 
         }),
         signal: controller.signal,
       });
-      await providerResponse(response, "OpenAI");
+      await providerResponse(response, provider === "groq" ? "Groq" : "OpenAI");
       const payload = await response.json();
       return {
         text: payload?.choices?.[0]?.message?.content || "",
@@ -294,13 +307,14 @@ function rememberResponse(key, data) {
 }
 
 async function executeWithModel({ provider, apiKey, model, system, prompt, schema, timeoutMs, maxTokens }) {
+  let requestPrompt = prompt;
   let transientRetries = 0;
   const maxTransientRetries = 2;
 
   for (let jsonAttempt = 0; jsonAttempt < 2; ) {
     let response;
     try {
-      response = await callProvider(provider, apiKey, model, system, prompt, timeoutMs, maxTokens);
+      response = await callProvider(provider, apiKey, model, system, requestPrompt, timeoutMs, maxTokens);
     } catch (error) {
       const isTransient =
         (error.code === "AI_RATE_LIMITED" &&
@@ -327,10 +341,17 @@ async function executeWithModel({ provider, apiKey, model, system, prompt, schem
     try {
       parsed = JSON.parse(stripJsonFences(response.text));
     } catch {
+      requestPrompt = prompt + "\nThe last response was incomplete or malformed. Generate a shorter, complete JSON object.";
       continue;
     }
     const result = schema.safeParse(parsed);
-    if (!result.success) continue;
+    if (!result.success) {
+      const issues = result.error.issues.slice(0, 6).map(issue => ({
+        field: issue.path.join(".").slice(0, 80), violation: issue.code,
+      }));
+      requestPrompt = prompt + "\nGenerate the complete response again following the original schema. Validation errors: " + JSON.stringify(issues);
+      continue;
+    }
 
     return { ok: true, data: result.data, usage: response.usage };
   }
@@ -352,7 +373,7 @@ export async function generateJSON({
   timeoutMs = 30000,
 }) {
   const provider = (process.env.AI_PROVIDER || "gemini").toLowerCase();
-  if (!["gemini", "openai", "ollama", "openrouter"].includes(provider)) {
+  if (!["gemini", "openai", "ollama", "openrouter", "groq"].includes(provider)) {
     return { data: null, usedFallback: true, reason: "invalid-provider" };
   }
   if (!schema || typeof schema.safeParse !== "function") {

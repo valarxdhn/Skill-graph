@@ -98,7 +98,7 @@ Use the primary navigation to visit:
 - **My Skills** — search by skill name or alias, filter the existing catalogue, and add, rate, update, or remove skills.
 - **Careers** — review the three seeded career requirement lists and choose a target.
 - **Skill Gap** — view deterministic readiness, requirement classifications, and prerequisite-based priorities.
-- **Learn** — start or reopen a session, retrieve official sources, generate a source-attributed lesson, and practise with adaptive feedback.
+- **Learn** — enter a topic directly or open learning history. Customize the level, subject and objective when needed. The tutor retrieves references, reports each active preparation stage, and opens the lesson when generation succeeds. On wide screens the outline and tutor can be collapsed independently. On mobile, switch between reading, practice and questions.
 
 Profiles and skill records are stored in this browser through the existing versioned `localStorage` layer. Self-ratings are not assessment results. Career weights are unreviewed assumptions and are not an industry-certified measure.
 
@@ -106,7 +106,7 @@ Profiles and skill records are stored in this browser through the existing versi
 
 | Variable | Required | Purpose |
 |---|---|---|
-| `AI_PROVIDER` | For generation | `gemini` (default), `openrouter`, `openai`, or `ollama` |
+| `AI_PROVIDER` | For generation | `gemini` (default), `openrouter`, `openai`, `groq`, or `ollama` |
 | `GEMINI_API_KEY` | If using Gemini | Server-side Google Gemini API key (`x-goog-api-key`) |
 | `GEMINI_MODEL` | Optional | Gemini model identifier (default `gemini-3.5-flash-lite`) |
 | `GEMINI_FALLBACK_MODEL` | Optional | Secondary Gemini model used if primary hits rate limit/outage |
@@ -114,6 +114,8 @@ Profiles and skill records are stored in this browser through the existing versi
 | `OPENROUTER_MODEL` | If using OpenRouter | OpenRouter model ID |
 | `OPENROUTER_FALLBACK_MODEL` | Optional | Secondary OpenRouter model used if primary hits rate limit/outage |
 | `OPENAI_API_KEY` | If using OpenAI | Server-side OpenAI key |
+| `GROQ_API_KEY` | If using Groq | Server-side key for the Groq chat API |
+| `GROQ_MODEL` | Optional | Groq model ID, default `openai/gpt-oss-120b` |
 | `OPENAI_MODEL` | Optional | OpenAI model identifier |
 | `OLLAMA_BASE_URL` | If using Ollama | Local Ollama endpoint |
 | `OLLAMA_MODEL` | Optional | Ollama model identifier |

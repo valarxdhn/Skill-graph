@@ -177,8 +177,17 @@ export const SUBJECT_SOURCE_REGISTRY = [
   { id: "engineering-math", subject: "Engineering Mathematics", description: "Linear algebra, calculus, and probability for computing.", skillCategories: [], liveRetrieval: false, defaultLanguage: "javascript", sources: [] },
   { id: "software-engineering", subject: "Software Engineering", description: "Version control, testing, design patterns, and architecture.", skillCategories: ["tools"], liveRetrieval: false, defaultLanguage: "javascript", sources: [] },
   { id: "ai", subject: "Artificial Intelligence", description: "Search, reasoning, and intelligent agent foundations.", skillCategories: ["ai-ml"], liveRetrieval: false, defaultLanguage: "javascript", sources: [] },
+  { id: "general", subject: "Open topic", description: "Study a topic using attributed educational references.", skillCategories: [], liveRetrieval: true, defaultLanguage: "general", sources: [] },
   { id: "ml", subject: "Machine Learning", description: "Supervised, unsupervised learning, and model evaluation.", skillCategories: [], liveRetrieval: false, defaultLanguage: "javascript", sources: [] },
 ];
+
+export function suggestTutorSubject(topic) {
+  if (/\b(python|dict|tuple|pandas)\b/i.test(topic)) return "python";
+  if (/\b(java|jvm|constructor[s]?)\b/i.test(topic)) return "java";
+  if (/\b(sql|postgresql|join[s]?|relational database)\b/i.test(topic)) return "dbms";
+  if (/\b(javascript|typescript|dom|array[s]?|recursion|binary search)\b/i.test(topic)) return "web-development";
+  return "general";
+}
 
 export function getSubjectEntry(subjectIdOrName) {
   const key = String(subjectIdOrName || "").toLocaleLowerCase().trim();

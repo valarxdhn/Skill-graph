@@ -117,3 +117,11 @@ tracked in the [phase report](CSE_PLATFORM_PHASES.md).
 - **Dynamic Generation API (`POST /api/teach/visualize`, `src/lib/visualization/dynamicVisualizer.js`)**: Generates on-demand visual specifications for open-ended topics without predefined topic limits, returning explicit errors when the AI provider is unavailable.
 - **Generic Renderer (`src/components/visualization/UniversalVisualCanvas.jsx` & lazy-loaded `Universal3DCanvas.jsx`)**: Renders 2D container/flow/network/grid/timeline scenes and optional interactive 3D scenes (with 2D fallback and `prefers-reduced-motion` support) inside `VisualizationRenderer.jsx`.
 - **Tutor Integration (`POST /api/teach/chat`)**: Accepts `visualizationContext` so follow-up questions reference the active visual step and selected object.
+
+## Open-topic discovery and lesson preparation
+
+Catalogue labels with ambiguous search results have reviewed publisher URLs in `catalogueReferences.js`. The adapter fetches bounded excerpts at request time and includes the original links. Combined topics such as NumPy and pandas can cite both projects. Java curriculum concepts retain their subject when opened from a module.
+
+Other topics use subject-specific connectors or English Wikipedia discovery. When a specialized lookup finds no matching page, lesson and source requests can search educational references with the language included. Source outages and rate limits remain visible. Generation validates the provider response and can retry with concise validation feedback.
+
+The teaching endpoint accepts optional `Accept: application/x-ndjson`. After validation and provider configuration checks, each newline-delimited object identifies an active stage or carries the terminal result, application status and retry delay. Ranking emits its stage when fresh sources are evaluated. A cache hit can skip it. Existing JSON clients receive the original response format. The UI only opens a lesson after successful generation.

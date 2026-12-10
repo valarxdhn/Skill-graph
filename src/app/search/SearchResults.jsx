@@ -46,6 +46,7 @@ export default function SearchResults({ initialQuery }) {
     <PageHeader title="Search" description="Find a subject, module, topic, skill or saved session."/>
     <SearchInput value={query} onChange={e => setQuery(e.target.value)} ariaLabel="Search all learning" placeholder="What are you looking for?"/>
     <p role="status">{!needle ? "Enter a search term." : Object.keys(groups).length ? `${Object.values(groups).flat().length} results` : "No matches. Try a course code or a shorter topic name."}</p>
+    {needle.length >= 3 && <Link className="study-secondary" href={{pathname:"/learn",query:{start:"1",topic:query.trim().slice(0,120)}}}>Study this topic with AI Tutor</Link>}
     {Object.entries(groups).map(([group,items]) => <section className="study-panel" key={group}><h2>{group}</h2><ul className="divide-y divide-zinc-200">{items.map((item,i) => <li key={i}><Link className="block py-3 hover:underline" href={item.href}><strong>{item.title}</strong><span className="block text-sm">{item.detail}</span></Link></li>)}</ul></section>)}
   </main>;
 }

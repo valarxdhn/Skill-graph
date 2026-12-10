@@ -25,7 +25,7 @@ export default function AppShell({ children }) {
   return (
     <>
     <a className="skip-link" href="#page-content">Skip to content</a>
-    <div className="flex min-h-screen bg-zinc-50 dark:bg-zinc-950">
+    <div className="app-frame flex min-h-screen bg-zinc-50 dark:bg-zinc-950">
       <Sidebar
         collapsed={collapsed}
         onToggleCollapse={toggleSidebar}

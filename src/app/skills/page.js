@@ -114,7 +114,7 @@ export default function SkillsPage() {
         description="Track what you know and what you are working to improve."
       />
 
-      <section aria-label="Skill summary" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <section aria-label="Skill summary" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatCard label="Selected skills" value={summary.total} />
         <StatCard label="Claimed" value={summary.claimed} description="Self-reported, not verified." />
         <StatCard label="Verified" value={summary.verified} description="Based on valid assessment history." />
@@ -123,9 +123,9 @@ export default function SkillsPage() {
 
       {message ? <StatusMessage variant={message.type}>{message.text}</StatusMessage> : null}
 
-      <section className="space-y-4 rounded-xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-950 sm:p-6">
+      <details className="space-y-4 rounded-xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-950 sm:p-6">
+        <summary className="cursor-pointer text-lg font-semibold">Add a skill</summary>
         <div>
-          <h2 className="text-xl font-semibold">Add a skill</h2>
           <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
             New skills are self-reported. A rating never marks a skill as verified.
           </p>
@@ -198,7 +198,7 @@ export default function SkillsPage() {
             </div>
           </form>
         )}
-      </section>
+      </details>
 
       {catalog.status === "success" ? (
         <>

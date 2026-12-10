@@ -97,7 +97,7 @@ export const ImprovementEventSchema = z.object({
 });
 
 export const LearningLevelSchema = z.enum(LEVELS);
-export const TutorLanguageSchema = z.enum(["javascript", "python", "java", "sql"]);
+export const TutorLanguageSchema = z.enum(["javascript", "python", "java", "sql", "general"]);
 
 export const LearningHistoryRecordSchema = z
   .object({

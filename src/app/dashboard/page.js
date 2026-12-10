@@ -43,9 +43,9 @@ export default function DashboardPage() {
       </section>
       <section className="grid gap-4 md:grid-cols-2">
         <div className="study-panel"><h2>This week</h2><p className="text-sm">Sessions started, assessments and learning checks</p>
-          <ol className="mt-4 grid grid-cols-7 gap-1 text-center text-xs">{days.map(d => <li key={d.label}><span className="block">{d.count}</span><span className="mx-auto my-1 block w-4 rounded-sm bg-indigo-500" style={{height: 2 + d.count / Math.max(1,...days.map(day => day.count)) * 40}}/>{d.label}</li>)}</ol>
+          <ol className="mt-4 grid grid-cols-7 gap-1 text-center text-xs">{days.map(d => <li key={d.label}><span className="block">{d.count}</span><span className="mx-auto my-1 block w-4 rounded-sm bg-indigo-500" style={{height: d.count / Math.max(1,...days.map(day => day.count)) * 40}}/>{d.label}</li>)}</ol>
         </div>
-        <div className="study-panel"><h2>Subjects studied</h2>{subjects.length ? <ul>{subjects.map(([id,count]) => <li key={id}>{getSubjectEntry(id).subject} · {count} saved sessions</li>)}</ul> : <p>Your first session will appear here. <Link className="underline" href="/learn?start=1">Start learning</Link></p>}
+        <div className="study-panel"><h2>Subjects studied</h2>{subjects.length ? <ul className="subject-activity">{subjects.map(([id,count]) => <li key={id}><Link href={{pathname:"/learn",query:{subject:id}}}>{getSubjectEntry(id).subject}</Link><span>{count} saved {count === 1 ? "session" : "sessions"}</span></li>)}</ul> : <p>Your first session will appear here. <Link className="underline" href="/learn?start=1">Start learning</Link></p>}
         </div>
       </section>
       {needsPractice.length > 0 && <section className="study-panel"><h2>Areas to improve</h2><ul className="space-y-2">{needsPractice.map(a => <li key={a.skillId}><Link className="underline" href={"/learn?start=1&topic="+encodeURIComponent(a.skillId)}>{a.skillId}</Link> · Latest assessment {a.percent}%{a.misconceptions[0] && " · " + a.misconceptions[0]}</li>)}</ul></section>}

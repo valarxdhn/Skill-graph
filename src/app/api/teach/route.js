@@ -37,9 +37,38 @@ export async function POST(request) {
     if (!provider.configured) {
       return failureResponse(generationFailure(provider), "AI_UNAVAILABLE", "The lesson could not be generated.");
     }
+    if (request.headers.get("accept") === "application/x-ndjson") {
+      return streamLesson(parsed.data);
+    }
+    return createLesson(parsed.data);
+  } catch (error) {
+    return failureResponse(error, "TEACHING_UNAVAILABLE", "The teaching service is temporarily unavailable.");
+  }
+}
+
+function streamLesson(input) {
+  let cancelled = false;
+  const encoder = new TextEncoder();
+  const stream = new ReadableStream({
+    async start(controller) {
+      function send(event) {
+        if (!cancelled) controller.enqueue(encoder.encode(JSON.stringify(event) + "\n"));
+      }
+      const response = await createLesson(input, stage => send({ stage }));
+      send({ result: await response.json(), status: response.status, retryAfter: response.headers.get("retry-after") });
+      if (!cancelled) controller.close();
+    },
+    cancel() { cancelled = true; },
+  });
+  return new Response(stream, { headers: { "Content-Type": "application/x-ndjson", "Cache-Control": "no-store" } });
+}
+
+async function createLesson(input, onStage) {
+  try {
     const { topic, subject, mode, avoidAnalogies, language, learnerLevel, knownConcepts, history, objective } =
-      parsed.data;
+      input;
     const { result, plan, sourceResult } = await orchestrateLesson({
+      onStage,
       topic,
       subject,
       objective,

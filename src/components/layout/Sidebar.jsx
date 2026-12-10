@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { useEffect, useRef } from "react";
+import { usePathname, useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useRef } from "react";
 import {
   BarChartIcon,
   BookOpenIcon,
@@ -21,25 +21,30 @@ import {
 export const SIDEBAR_SECTIONS = [
   { label: "Learning", items: [
     { href: "/", label: "Home", icon: DashboardIcon },
-    { href: "/learn", label: "Learn", icon: BookOpenIcon },
+    { href: "/learn", label: "AI Tutor", icon: BookOpenIcon },
     { href: "/learn/curriculum", label: "My Subjects", icon: CompassIcon },
-    { href: "/skills", label: "My Skills", icon: LayersIcon },
+    { href: "/explore", label: "Explore topics", icon: CompassIcon },
   ] },
-  { label: "Development", items: [
+  { label: "My progress", items: [
+    { href: "/skills", label: "My Skills", icon: LayersIcon },
     { href: "/roadmap", label: "Learning Roadmap", icon: MapIcon },
-    { href: "/explore", label: "Concepts & assessments", icon: BookOpenIcon },
-    { href: "/analysis", label: "Skill progress", icon: TargetIcon },
+    { href: "/explore?assess=1", label: "Assessments", icon: BookOpenIcon },
     { href: "/dashboard", label: "Dashboard", icon: DashboardIcon },
     { href: "/analytics", label: "Activity history", icon: BarChartIcon },
   ] },
-  { label: "Personal", items: [
+  { label: "Career", items: [
+    { href: "/analysis", label: "Skill analysis", icon: TargetIcon },
     { href: "/careers", label: "Career goals", icon: BriefcaseIcon },
+  ] },
+  { label: "Personal", items: [
     { href: "/profile", label: "Profile", icon: UserIcon },
   ] },
 ];
 
 function SidebarNavContent({ collapsed, onNavigate }) {
   const pathname = usePathname();
+  const params = useSearchParams();
+  const destination = pathname === "/explore" && params.get("assess") === "1" ? "/explore?assess=1" : pathname;
 
   return (
     <nav aria-label="Application navigation" className="flex-1 space-y-5 overflow-y-auto px-3 py-4">
@@ -54,9 +59,9 @@ function SidebarNavContent({ collapsed, onNavigate }) {
             {section.items.map((item) => {
               const Icon = item.icon;
               const active =
-                pathname === item.href ||
+                destination === item.href ||
 
-                (item.href === "/explore" && pathname.startsWith("/assessment/"));
+                (item.href === "/explore?assess=1" && pathname.startsWith("/assessment/"));
               return (
                 <li key={item.href}>
                   <Link
@@ -136,7 +141,7 @@ export default function Sidebar({ collapsed, onToggleCollapse, mobileOpen, onClo
             <ChevronLeftIcon className={`h-4 w-4 transition-transform ${collapsed ? "rotate-180" : ""}`} />
           </button>
         </div>
-        <SidebarNavContent collapsed={collapsed} />
+        <Suspense><SidebarNavContent collapsed={collapsed} /></Suspense>
       </aside>
 
         <dialog
@@ -172,7 +177,7 @@ export default function Sidebar({ collapsed, onToggleCollapse, mobileOpen, onClo
                 <XIcon className="h-5 w-5" />
               </button>
             </div>
-            <SidebarNavContent collapsed={false} onNavigate={() => drawerRef.current.close()} />
+            <Suspense><SidebarNavContent collapsed={false} onNavigate={() => drawerRef.current.close()} /></Suspense>
           </div>
         </dialog>
     </>

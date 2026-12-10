@@ -280,12 +280,10 @@ export default function AnalysisPage() {
           >
             <div>
               <h2 id="analysis-priorities" className="text-xl font-semibold">
-                What should I learn next?
+                What should I improve next?
               </h2>
               <p className="mt-1 text-sm leading-6 text-zinc-600 dark:text-zinc-400">
-                Existing prerequisite relationships are ordered first; career requirement weights
-                break ties where applicable. These are deterministic priorities, not AI-generated
-                recommendations.
+                Start with the foundations. Within the same prerequisite level, skills with a higher career weight come first.
               </p>
             </div>
             {analysis.prioritySkills.length ? (
@@ -306,7 +304,7 @@ export default function AnalysisPage() {
                     </span>
                     <SkillStatusBadge status={item.status} />
                     <span className="text-xs text-zinc-600 dark:text-zinc-400">
-                      {item.isCareerRequirement ? "Career requirement" : "Prerequisite"}
+                      {item.isCareerRequirement ? "Required for " + targetCareer.name : "Foundation for a required skill"}
                     </span>
                     <Link className="study-secondary" href={"/learn?start=1&topic=" + encodeURIComponent(skillById.get(item.skillId)?.name || item.skillId)}>Start learning</Link>
                     {item.weight !== null ? (

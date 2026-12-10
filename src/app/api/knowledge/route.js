@@ -22,7 +22,7 @@ export async function GET(request) {
   const language = searchParams.get("language") || "javascript";
 
   try {
-    const result = await retrieveLearningSources(topic, language);
+    const result = await retrieveLearningSources(topic, language, { allowReferenceSearch: true });
     return successResponse(result);
   } catch (error) {
     if (error instanceof KnowledgeSourceError) {

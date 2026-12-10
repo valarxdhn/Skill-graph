@@ -1,15 +1,12 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import Link from "next/link";
 import skills from "../../data/skills.json" with { type: "json" };
-import { SUBJECT_SOURCE_REGISTRY } from "../../lib/knowledge/subjectCatalog.js";
-import EmptyState from "../common/EmptyState.jsx";
-import SearchInput from "../common/SearchInput.jsx";
+import { SUBJECT_SOURCE_REGISTRY, suggestTutorSubject } from "../../lib/knowledge/subjectCatalog.js";
+import { BookOpen, History } from "lucide-react";
 import { ArrowRightIcon } from "../common/Icons.jsx";
 
 export default function TutorHome({
-  studentName,
   sessionCount = 0,
   onStartSession,
   onViewHistory,
@@ -19,7 +16,7 @@ export default function TutorHome({
   onOpenTopic,
 }) {
   const [search, setSearch] = useState("");
-  const [subjectFilter, setSubjectFilter] = useState("all");
+  const [subjectFilter, setSubjectFilter] = useState("available");
 
   const query = search.trim().toLocaleLowerCase();
 
@@ -56,74 +53,32 @@ export default function TutorHome({
   }, [query, subjectFilter, studentSkills]);
 
   return (
-    <div className="space-y-10">
-      {/* Welcome & Prominent Search */}
-      <section className="space-y-5 rounded-2xl border border-zinc-200 bg-white p-6 dark:border-zinc-800 dark:bg-zinc-950 sm:p-8">
-        <div className="max-w-2xl space-y-2">
-          <p className="text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
-            {studentName ? `Welcome back, ${studentName}` : "SkillGraph AI Tutor"}
-          </p>
-          <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
-            Ready to learn something?
-          </h1>
-          <p className="text-sm leading-6 text-zinc-600 dark:text-zinc-400">
-            Explore subjects, study source-grounded explanations, step through visualizations, and
-            practice with adaptive feedback.
-          </p>
-          <Link href="/learn/curriculum" className="inline-block text-sm font-medium underline underline-offset-4">Browse the CSE curriculum</Link>
+    <div className="space-y-6">
+      <header className="tutor-launch">
+        <div>
+          <h1>What would you like to learn today?</h1>
+          <p>Enter a topic or a question. Your tutor will look for references to build a lesson around it.</p>
+          <form className="topic-launch" onSubmit={e => {
+            e.preventDefault();
+            if (query.length >= 3) onOpenTopic({ topic: search.trim(), subjectId: suggestTutorSubject(search) });
+            else onStartSession();
+          }}>
+            <input type="search" aria-label="Learning topic" value={search} maxLength={120} minLength={3}
+              onChange={e => setSearch(e.target.value)} placeholder="For example, how does virtual memory work?" />
+            <button className="study-primary" type="submit">Start learning <ArrowRightIcon className="size-4"/></button>
+          </form>
+          {matchingTopics.length > 0 && <ul className="mt-3 flex flex-wrap gap-2">{matchingTopics.map(item => <li key={item.id}>
+            <button className="topic-chip" onClick={() => onOpenTopic({topic:item.name,subjectId:suggestTutorSubject(item.name)})}>{item.name}</button>
+          </li>)}</ul>}
         </div>
-
-        <div className="flex flex-wrap gap-3">
-          <button type="button" onClick={onStartSession} className="min-h-11 rounded-lg bg-indigo-700 px-4 text-sm font-medium text-white">Start new learning session</button>
-          <button type="button" onClick={onViewHistory} className="min-h-11 rounded-lg border border-zinc-300 px-4 text-sm font-medium dark:border-zinc-700">Learning history ({sessionCount})</button>
+        <div className="launch-links">
+          <button type="button" onClick={onStartSession}><BookOpen size={18}/> Start a new learning session</button>
+          <button type="button" onClick={onViewHistory}><History size={18}/> Learning history ({sessionCount})</button>
         </div>
-        <div className="max-w-xl space-y-2">
-          <SearchInput
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search subjects or concepts (e.g. arrays, binary search, recursion)..."
-            ariaLabel="Search subjects or concepts"
-          />
-          {matchingTopics.length > 0 ? (
-            <div className="flex flex-wrap items-center gap-2 pt-1">
-              <span className="text-xs text-zinc-500 dark:text-zinc-400">Jump to concept:</span>
-              {matchingTopics.map((item) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => onOpenTopic({ topic: item.name, subjectId: "dsa" })}
-                  className="rounded-md border border-zinc-200 bg-zinc-50 px-2.5 py-1 text-xs font-medium hover:bg-zinc-100 dark:border-zinc-800 dark:bg-zinc-900 dark:hover:bg-zinc-800"
-                >
-                  {item.name}
-                </button>
-              ))}
-              <button
-                type="button"
-                onClick={() => onOpenTopic({ topic: search.trim(), subjectId: "web-development" })}
-                className="rounded-md bg-zinc-900 px-2.5 py-1 text-xs font-medium text-white dark:bg-zinc-100 dark:text-zinc-900"
-              >
-                Learn &ldquo;{search.trim()}&rdquo;
-              </button>
-            </div>
-          ) : query.length >= 3 ? (
-            <div className="pt-1">
-              <button
-                type="button"
-                onClick={() => onOpenTopic({ topic: search.trim(), subjectId: "web-development" })}
-                className="inline-flex items-center gap-1.5 rounded-md bg-zinc-900 px-3 py-1.5 text-xs font-medium text-white dark:bg-zinc-100 dark:text-zinc-900"
-              >
-                Start AI lesson on &ldquo;{search.trim()}&rdquo;
-                <ArrowRightIcon className="h-3.5 w-3.5" />
-              </button>
-            </div>
-          ) : null}
-        </div>
-      </section>
-
-      {!query && <section>
+      </header>
+      {recommendations.length > 0 && <section>
         <div className="space-y-4 rounded-xl border border-zinc-200 bg-white p-6 dark:border-zinc-800 dark:bg-zinc-950 ">
           <h2 className="text-base font-semibold">Recommended For You</h2>
-          {recommendations.length > 0 ? (
             <ul className="space-y-3">
               {recommendations.slice(0, 3).map((rec, idx) => (
                 <li
@@ -136,7 +91,7 @@ export default function TutorHome({
                   </div>
                   <button
                     type="button"
-                    onClick={() => onOpenTopic({ topic: rec.topic, subjectId: "dsa" })}
+                    onClick={() => onOpenTopic({ topic: rec.topic, subjectId: suggestTutorSubject(rec.topic) })}
                     className="shrink-0 rounded-lg border border-zinc-300 px-3.5 py-2 text-xs font-medium hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-900"
                   >
                     Start Learning
@@ -144,12 +99,6 @@ export default function TutorHome({
                 </li>
               ))}
             </ul>
-          ) : (
-            <EmptyState
-              title="Personalized recommendations will appear here"
-              description="Complete a skill assessment, choose a target career, or finish a topic check so SkillGraph can tailor your next steps."
-            />
-          )}
         </div>
       </section>}
 
@@ -184,6 +133,7 @@ export default function TutorHome({
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {!enrichedSubjects.length && <p className="text-sm">No matching subject in the catalogue. Use Start learning above to search educational references.</p>}
           {enrichedSubjects.map((sub) => {
             const hasContent = sub.liveRetrieval || sub.topicCount > 0;
             return (

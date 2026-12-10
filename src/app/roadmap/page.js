@@ -42,6 +42,13 @@ export default function RoadmapPage() {
     })),
   } : null);
 
+  function statusOf(step) {
+    if (progress.completedRoadmapTaskIds.includes(step.skillId)) return "Completed";
+    const name = skills.find(s => s.id === step.skillId)?.name.toLowerCase();
+    const started = studentSkills.some(s => s.skillId === step.skillId) || progress.learningSessions?.some(s => s.topic.toLowerCase() === name);
+    return started ? "In progress" : "Not started";
+  }
+
   async function createRoadmap() {
     if (!career) return;
     setLoading(true);
@@ -129,12 +136,12 @@ export default function RoadmapPage() {
                 </StatusMessage>
               ) : null}
               <label className="block text-sm">Show steps <select className="study-secondary" value={filter} onChange={e => setFilter(e.target.value)}>{["All","Not started","In progress","Completed"].map(s => <option key={s}>{s}</option>)}</select></label>
-              <ol className="space-y-3">
+              {!roadmap.steps.some(step => filter === "All" || statusOf(step) === filter) && <p role="status">No steps match this filter.</p>}
+              <ol className="roadmap-sequence space-y-3">
                 {roadmap.steps.map((step, index) => {
                   const skill = skills.find((item) => item.id === step.skillId);
                   const completed = progress.completedRoadmapTaskIds?.includes(step.skillId);
-                  const started = studentSkills.some(s => s.skillId === step.skillId) || progress.learningSessions?.some(s => s.topic.toLowerCase() === skill?.name.toLowerCase());
-                  const status = completed ? "Completed" : started ? "In progress" : "Not started";
+                  const status = statusOf(step);
                   if (filter !== "All" && status !== filter) return null;
                   return (
                     <li

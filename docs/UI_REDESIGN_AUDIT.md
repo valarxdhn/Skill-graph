@@ -92,3 +92,11 @@ npm run build
 - `npm run validate-data`: passed, 45 skills, 3 careers, 54 questions, 0 lessons.
 - `npm run build`: passed; static pages and dynamic API routes compiled.
 - No live provider lesson generation, cross-device persistence, or deployed browser workflow was verified because provider secrets, a database/auth service, and a deployment target are not configured.
+
+## Follow-up against main at 494cd24
+
+The previous redesign supplied a working shell, assessment scoring, local history and keyboard focus restoration. Remaining friction included mandatory setup steps, free-text routing to Web Development, hidden curriculum content mounted on first render, and lesson preparation with little feedback.
+
+This revision brings topic entry onto the tutor landing page, makes setup optional, adds attributed open-topic retrieval and streams real work stages. The workspace separates the reader from the tutor conversation. Course details mount on expansion. Search and Explore carry unmatched queries into the tutor. Home prioritizes starting and resuming. Career goals link to learning priorities, analysis explains recommendations, and roadmap filters explain an empty result. Dashboard shows recorded study by subject and Analytics exposes attempt history. Skills and Profile keep secondary forms behind disclosures. Assessments show answered progress and preserve server scoring.
+
+Production browser checks covered 13 route types at 375, 390, 430, 768, 1024, 1280, 1440 and 1600 CSS pixels. All 104 route/width checks rendered and fit the viewport. Interaction checks covered navigation focus, search, profile persistence, career selection, skill addition, roadmap, assessment, explicit session resume, history, reduced motion and lesson retry after an outage. A configured live request retrieved educational sources for virtual memory and reached generation. The first attempt returned an unavailable error. A second live attempt generated Introduction to Virtual Memory with two cited sources. Follow-up chat, practice feedback, quiz generation and resuming that generated lesson succeeded. Separate saved-lesson checks exercised the outline and chat at 375, 768 and 1600 pixels, the code trace, quiz submission and server-side scoring. The assessment request failure/recovery check found no stale error after retry.

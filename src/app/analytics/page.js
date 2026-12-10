@@ -47,7 +47,7 @@ export default function AnalyticsPage() {
       <PageHeader
         eyebrow="Evidence & mastery"
         title="Your activity history"
-        description="Track assessment performance, skill verification distribution, repeated misconceptions, and roadmap completion from your local learning state."
+        description="Compare your assessment attempts and see which concepts need another look."
       />
 
       <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -86,7 +86,7 @@ export default function AnalyticsPage() {
                       {item.percent}%
                     </span>
                     <div
-                      style={{ height: `${Math.max(8, item.percent)}%` }}
+                      style={{ height: `${item.percent}%` }}
                       className="w-full max-w-8 rounded-t bg-zinc-900 dark:bg-zinc-100"
                     />
                     <span className="w-full truncate text-center text-[10px] text-zinc-600 dark:text-zinc-400">
@@ -95,8 +95,11 @@ export default function AnalyticsPage() {
                   </div>
                 ))}
               </div>
+              <details><summary className="cursor-pointer text-sm font-semibold">View attempt dates and scores</summary>
+                <ul className="mt-2 divide-y">{progress.assessments.slice(-10).map(a => <li key={a.id} className="flex flex-wrap justify-between gap-2 py-2 text-sm"><span>{new Date(a.takenAt || a.at).toLocaleDateString()} · {a.skillId}</span><strong>{a.percent}%</strong></li>)}</ul>
+              </details>
               <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                Displays up to 10 most recent server-scored assessment attempts.
+                Latest ten attempts, oldest to newest.
               </p>
             </div>
           ) : (
@@ -105,7 +108,7 @@ export default function AnalyticsPage() {
                 title="No assessment history yet"
                 description="Complete at least one skill assessment to view your score trajectory."
                 actionLabel="Take an assessment"
-                actionHref="/skills"
+                actionHref="/explore?assess=1"
               />
             </div>
           )}

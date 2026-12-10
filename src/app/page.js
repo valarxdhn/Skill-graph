@@ -18,14 +18,15 @@ export default function Home() {
   const checks = progress.learningHistory;
   const latestByTopic = new Map(checks.map(check => [check.language + ":" + check.topic.toLowerCase(), check]));
   const weak = [...latestByTopic.values()].reverse().find(check => check.masteryScore < 70);
-  return <main className="mx-auto w-full max-w-5xl space-y-7 px-4 py-8 sm:px-8 lg:py-12">
-    <header className="space-y-3">
+  return <main className="mx-auto w-full max-w-6xl space-y-6 px-4 py-8 sm:px-8 lg:py-12">
+    <header className="home-welcome space-y-3">
       <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">{profile.name ? `Welcome back, ${profile.name.split(" ")[0]}` : "Welcome to SkillGraph"}</h1>
       <p className="text-lg text-zinc-600 dark:text-zinc-300">What would you like to learn today?</p>
       {(profile.education || profile.academicYear) && <p>{[profile.education, profile.academicYear && "Year " + profile.academicYear].filter(Boolean).join(" · ")}</p>}
-      <div className="flex flex-wrap gap-3 pt-2"><Link href="/learn?start=1" className="study-primary"><Plus size={17}/> Start new learning session</Link>
+      <div className="flex flex-wrap gap-3 pt-2"><Link href="/learn?start=1" className="study-primary"><Plus size={17}/> Start learning</Link>
       <Link href="/learn?history=1" className="study-secondary"><History size={17}/> Learning history</Link></div>
     </header>
+    <div className="home-columns">
     <section className="study-panel"><h2>Continue learning</h2>
       {sessions.length ? <ul className="divide-y divide-zinc-200">{sessions.slice(0,3).map(s => <li key={s.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
         <div><strong>{s.title}</strong><p className="text-sm">{getSubjectEntry(s.subject).subject} · {new Date(s.updatedAt).toLocaleDateString()} · {checks.filter(c => c.sessionId === s.id).length} checks completed</p></div>
@@ -36,6 +37,7 @@ export default function Home() {
       <p className="mb-3">{weak ? `Your latest check on ${weak.topic} scored ${weak.masteryScore}%. Revisit the topic before your next check.` : "Choose your semester to see the subjects and topics in your curriculum."}</p>
       <Link className="font-semibold underline underline-offset-4" href={weak ? `/learn?start=1&subject=${weak.language === "javascript" ? "web-development" : weak.language === "sql" ? "dbms" : weak.language}&topic=${encodeURIComponent(weak.topic)}` : "/learn/curriculum"}>{weak ? "Review this topic" : "Browse my curriculum"}</Link>
     </section>
-    <section><h2 className="mb-3 text-lg font-semibold">Quick access</h2><div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">{shortcuts.map(([label,href,Icon]) => <Link className="study-secondary" key={href} href={href}><Icon size={17}/>{label}</Link>)}</div></section>
+    </div>
+    <section><h2 className="mb-3 text-lg font-semibold">Quick access</h2><div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">{shortcuts.map(([label,href,Icon]) => <Link className="shortcut" key={href} href={href}><Icon size={20}/><span>{label}</span><ArrowRight size={15}/></Link>)}</div></section>
   </main>;
 }

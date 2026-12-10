@@ -1,3 +1,4 @@
+import { catalogueReferences } from "./catalogueReferences.js";
 import { mdnAdapter } from "./adapters/mdn.js";
 import { officialDocsAdapter } from "./adapters/officialDocs.js";
 import { githubAdapter } from "./adapters/github.js";
@@ -29,7 +30,7 @@ export {
   registerAdapter,
 };
 
-const CORE_LANGUAGES = new Set(["javascript", "python", "java", "sql"]);
+const CORE_LANGUAGES = new Set(["javascript", "python", "java", "sql", "general"]);
 const EXTENDED_LANGUAGES = new Set([...CORE_LANGUAGES, "nodejs", "cpp", "web"]);
 
 export async function retrieveLearningSources(
@@ -37,9 +38,11 @@ export async function retrieveLearningSources(
   language = "javascript",
   {
     preferredAdapters = [],
+    allowReferenceSearch = false,
     forceRefresh = false,
     maxSources = 2,
     includeSecondary = false,
+    onRank,
     multiLanguage = false,
   } = {}
 ) {
@@ -62,12 +65,16 @@ export async function retrieveLearningSources(
     );
   }
 
-  const cacheKey = buildCacheKey(cleanTopic, normalizedLang, preferredAdapters);
+  const useCatalogue = !preferredAdapters.length && !includeSecondary && catalogueReferences(cleanTopic).length > 0
+    && (normalizedLang === "javascript" || normalizedLang === "general" || cleanTopic === "numpy & pandas" || cleanTopic === "dbms concepts");
+  const useReference = normalizedLang === "general" || useCatalogue;
+  const selectedAdapters = useReference ? ["educational-resources"] : preferredAdapters;
+  const cacheKey = buildCacheKey(cleanTopic, normalizedLang, selectedAdapters);
   const fresh = getCachedSources(cacheKey, { forceRefresh });
   if (fresh) return fresh;
 
-  const adapters = selectAdapters({ language: normalizedLang, preferredAdapters });
-  const primaryOnly = !includeSecondary && preferredAdapters.length === 0;
+  const adapters = selectAdapters({ language: normalizedLang, preferredAdapters: selectedAdapters });
+  const primaryOnly = !includeSecondary && selectedAdapters.length === 0;
   const activeAdapters = primaryOnly
     ? adapters.filter((adapter) => adapter.reliability === "official")
     : adapters;
@@ -78,7 +85,7 @@ export async function retrieveLearningSources(
   for (const adapter of activeAdapters) {
     try {
       const results = await adapter.retrieve(cleanTopic, {
-        language: normalizedLang,
+        language: useReference ? "general" : normalizedLang,
         maxResults: maxSources,
       });
       collected.push(...results);
@@ -91,6 +98,12 @@ export async function retrieveLearningSources(
     }
   }
 
+  if (!collected.length && !lastError && allowReferenceSearch && primaryOnly && !useReference) {
+    const query = cleanTopic.includes(normalizedLang) ? cleanTopic : cleanTopic + " " + normalizedLang;
+    return retrieveLearningSources(query, "general", { maxSources, onRank, forceRefresh });
+  }
+
+  onRank?.();
   const ranked = rankAndDeduplicateSources(collected, maxSources);
   if (!ranked.length) {
     const stale = getCachedSources(cacheKey, { allowStale: true });
@@ -105,7 +118,7 @@ export async function retrieveLearningSources(
     }
     throw new KnowledgeSourceError(
       "NO_RELEVANT_SOURCES",
-      "No relevant official documentation was found for this topic.",
+      normalizedLang === "general" ? "No matching educational reference was found. Try the concept name or a more specific topic." : "No relevant official documentation was found for this topic.",
       { status: 404 }
     );
   }

@@ -1,3 +1,4 @@
+import { cataloguePages } from "./catalogueReferences.js";
 import { MAX_RESPONSE_BYTES } from "./contentExtractor.js";
 import { waitForHostSlot } from "./sourceCache.js";
 
@@ -8,8 +9,10 @@ const SOURCE_PATHS = new Map([
   ["https://nodejs.org", ["/api/"]],
   ["https://www.postgresql.org", ["/docs/current/"]],
   ["https://api.github.com", ["/search/repositories", "/repos/"]],
-  ["https://en.wikipedia.org", ["/api/rest_v1/page/summary/"]],
+  ["https://en.wikipedia.org", ["/api/rest_v1/page/summary/", "/w/api.php"]],
 ]);
+
+const catalogueUrls = new Set(cataloguePages.map(([, , , url]) => url));
 
 export class KnowledgeSourceError extends Error {
   constructor(code, message, { status = 502, retryAfterSeconds = null } = {}) {
@@ -68,8 +71,8 @@ export function getRetryAfterSeconds(response) {
 export async function fetchAllowlisted(url, { timeoutMs = 10000, headers = {} } = {}) {
   const target = new URL(url);
   const paths = SOURCE_PATHS.get(target.origin) || [];
-  if (target.username || target.password || !paths.some((path) => path.endsWith("/")
-    ? target.pathname.startsWith(path) : target.pathname === path)) {
+  if (target.username || target.password || (!catalogueUrls.has(target.href) && !paths.some((path) => path.endsWith("/")
+    ? target.pathname.startsWith(path) : target.pathname === path))) {
     throw new KnowledgeSourceError("SOURCE_NOT_ALLOWED", "The documentation address is outside the supported sources.");
   }
   await waitForHostSlot(target.host);

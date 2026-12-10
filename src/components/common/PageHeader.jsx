@@ -1,6 +1,6 @@
 export default function PageHeader({ eyebrow, title, description, actions, children }) {
   return (
-    <header className="flex flex-col gap-3">
+    <header className="page-heading flex flex-col gap-2">
       {eyebrow ? (
         <p className="text-sm font-medium uppercase tracking-wide text-zinc-600 dark:text-zinc-400">
           {eyebrow}
