@@ -14,6 +14,7 @@ const actionClassName =
   "min-h-10 rounded-md border border-zinc-300 px-4 py-2 text-sm font-medium hover:bg-zinc-100 focus-visible:outline-2 focus-visible:outline-offset-2 dark:border-zinc-700 dark:hover:bg-zinc-900";
 
 function CareerCard({ career, skillsById, isSelected, onSelect }) {
+  const { studentSkills } = useApp();
   const missingSkillInfo = career.required.filter(({ skill }) => !skillsById.has(skill));
 
   return (
@@ -41,7 +42,7 @@ function CareerCard({ career, skillsById, isSelected, onSelect }) {
 
       <details className="border-t border-zinc-200 pt-4 dark:border-zinc-800">
         <summary className="cursor-pointer text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2">
-          View required skills
+          Explore this career
         </summary>
         {career.required.length ? (
           <ul className="mt-3 grid gap-2 sm:grid-cols-2">
@@ -53,6 +54,7 @@ function CareerCard({ career, skillsById, isSelected, onSelect }) {
                   className="rounded-md bg-zinc-50 px-3 py-2 text-sm dark:bg-zinc-900"
                 >
                   <span className="font-medium">{details?.name || skill}</span>
+                  <span className="block text-xs">{studentSkills.find(s => s.skillId === skill)?.status || "To develop"}</span>
                   {details ? (
                     <span className="mt-0.5 block text-xs text-zinc-600 dark:text-zinc-400">
                       {SKILL_CATEGORY_LABELS[details.category] || details.category}
@@ -134,7 +136,7 @@ export default function CareersPage() {
     <main className="mx-auto w-full max-w-6xl flex-1 space-y-8 px-4 py-8 sm:px-6 lg:py-12">
       <PageHeader
         eyebrow="Career explorer"
-        title="Choose a target career"
+        title="Career goals"
         description="Explore the careers in the current catalogue and select one to compare against your skills."
       />
 

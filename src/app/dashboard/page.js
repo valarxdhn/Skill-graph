@@ -6,16 +6,9 @@ import LoadingState from "../../components/common/LoadingState.jsx";
 import PageHeader from "../../components/common/PageHeader.jsx";
 import ProgressBar from "../../components/common/ProgressBar.jsx";
 import StatCard from "../../components/common/StatCard.jsx";
-import { ArrowRightIcon } from "../../components/common/Icons.jsx";
+import { getSubjectEntry } from "../../lib/knowledge/subjectCatalog.js";
 import useApp from "../../hooks/useApp.js";
 import { buildDashboardViewModel } from "../../lib/dashboardViewModel.js";
-
-const GETTING_STARTED_STEPS = [
-  { href: "/profile", label: "Set up your profile", description: "Add your name to create a learner profile on this device." },
-  { href: "/careers", label: "Choose a target career", description: "Pick a role to see which skills matter for it." },
-  { href: "/skills", label: "Add your first skill", description: "Record a skill you already know so you have a starting point." },
-  { href: "/analysis", label: "Review your skill gaps", description: "See which skills to practise first and what to learn before them." },
-];
 
 export default function DashboardPage() {
   const { profile, studentSkills, progress, hydrated } = useApp();
@@ -29,112 +22,35 @@ export default function DashboardPage() {
   }
 
   const vm = buildDashboardViewModel({ profile, studentSkills, progress });
-  const gettingStarted = !vm.recentEvents.length && !vm.continueTopic && !vm.completedRoadmapTasks;
-  const completedSteps = [Boolean(profile.name), Boolean(vm.career), studentSkills.length > 0, false];
-  const nextStepIndex = completedSteps.indexOf(false);
-  const nextStep = GETTING_STARTED_STEPS[nextStepIndex];
-
+  const sessions = progress.learningSessions || [];
+  const dates = [...sessions.map(s => s.createdAt), ...progress.assessments.map(a => a.takenAt || a.at), ...progress.learningHistory.map(h => h.at)];
+  const days = Array.from({length: 7}, (_,i) => {
+    const day = new Date();
+    day.setDate(day.getDate() - 6 + i);
+    return { label: day.toLocaleDateString(undefined,{weekday:"short"}), count: dates.filter(d => new Date(d).toDateString() === day.toDateString()).length };
+  });
+  const latestAttempts = new Map(progress.assessments.map(a => [a.skillId, a]));
+  const needsPractice = [...latestAttempts.values()].filter(a => a.percent < 70);
+  const subjects = Object.entries(sessions.reduce((counts,s) => ({...counts,[s.subject]:(counts[s.subject] || 0)+1}), {}));
   return (
     <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 px-4 py-8 sm:px-6">
-      <PageHeader
-        eyebrow="Learning overview"
-        title={profile.name ? `Welcome back, ${vm.studentName}` : "Welcome to SkillGraph"}
-        description={gettingStarted ? undefined : "See your learning, assessments, and career progress in one place."}
-        actions={
-          !gettingStarted && <Link
-            href="/learn"
-            className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-zinc-900 px-4 py-2 text-sm font-medium text-white hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-200"
-          >
-            Open AI Tutor <ArrowRightIcon className="h-4 w-4" />
-          </Link>
-        }
-      />
-
-      {gettingStarted && (
-        <section aria-labelledby="getting-started-title" className="grid gap-5 rounded-2xl border border-indigo-200 bg-indigo-50 p-5 sm:p-6 dark:border-indigo-800 dark:bg-indigo-950/50 lg:grid-cols-2">
-          <div>
-            <h2 id="getting-started-title" className="text-xl font-semibold">Get started</h2>
-            <p className="mt-2 max-w-md text-sm text-zinc-700 dark:text-zinc-300">{nextStep.description}</p>
-            <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
-              <Link href={nextStep.href} className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-indigo-700 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-800">
-                {nextStep.label} <ArrowRightIcon className="h-4 w-4" />
-              </Link>
-              <Link href="/explore" className="text-sm font-medium underline underline-offset-4">Browse concepts</Link>
-            </div>
-          </div>
-          <ol className="list-decimal space-y-2 pl-6 text-sm marker:tabular-nums">
-            {GETTING_STARTED_STEPS.map((step, index) => (
-              <li key={step.href} aria-current={index === nextStepIndex ? "step" : undefined} className="rounded-md px-2 py-1 aria-[current=step]:bg-white aria-[current=step]:font-semibold dark:aria-[current=step]:bg-zinc-900">
-                <span>{step.label}</span>
-                {completedSteps[index] && <span className="ml-2 text-xs text-zinc-600 dark:text-zinc-400">Done</span>}
-              </li>
-            ))}
-          </ol>
-        </section>
-      )}
-
-      <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-        <StatCard
-          label="Roadmap progress"
-          value={`${vm.overallLearningProgress}%`}
-          detail={`${vm.completedRoadmapTasks} of ${vm.roadmapTaskCount} tasks`}
-        />
-        <StatCard
-          label="Skills verified"
-          value={vm.verifiedSkillsCount}
-          detail={`${vm.masteredTopicsCount} tutor topics mastered`}
-        />
-        <StatCard label="In progress" value={vm.inProgressCount} detail="Claimed or practicing" />
-        <StatCard
-          label="Assessments"
-          value={vm.assessmentsCount}
-          detail="Server-scored attempts"
-        />
-        <StatCard
-          label="Learning checks"
-          value={vm.learningChecksCount}
-          detail={`${vm.improvementsCount} improvements`}
-        />
+      <PageHeader title="Your learning dashboard" description="See what you have studied and where to focus next." />
+      <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <StatCard label="Saved sessions" value={sessions.length}/>
+        <StatCard label="Topics studied" value={new Set([...sessions.filter(s => s.lesson), ...progress.learningHistory].map(s => s.topic.toLowerCase())).size}/>
+        <StatCard label="Completed assessments" value={vm.assessmentsCount}/>
+        <StatCard label="Demonstrated skills" value={vm.verifiedSkillsCount}/>
       </section>
-
-      <section className="grid gap-6 lg:grid-cols-12">
-        <div className="rounded-xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-950 lg:col-span-5">
-          <h2 className="text-base font-semibold">Continue Learning</h2>
-          {vm.continueTopic ? (
-            <div className="mt-4 space-y-4">
-              <div className="rounded-lg border border-zinc-200 bg-zinc-50 p-4 dark:border-zinc-800 dark:bg-zinc-900">
-                <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
-                  Last active topic · {vm.continueLevel}
-                </p>
-                <p className="mt-1 text-lg font-semibold">{vm.continueTopic}</p>
-                {vm.continueState ? (
-                  <p className="mt-1 text-xs text-zinc-600 dark:text-zinc-400">
-                    Mastery state: <span className="font-medium">{vm.continueState}</span>
-                  </p>
-                ) : null}
-              </div>
-              <Link
-                href={`/learn?topic=${encodeURIComponent(vm.continueTopic)}`}
-                className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-zinc-900 px-4 py-2 text-sm font-medium text-white hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-200"
-              >
-                Continue session <ArrowRightIcon className="h-4 w-4" />
-              </Link>
-            </div>
-          ) : (
-            <div className="mt-4 space-y-4">
-              <p className="text-sm text-zinc-600 dark:text-zinc-400">
-                You have not started an AI Tutor session yet. Pick a JavaScript topic to begin.
-              </p>
-              <Link
-                href="/learn"
-                className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-zinc-900 px-4 py-2 text-sm font-medium text-white hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-200"
-              >
-                Start your first lesson <ArrowRightIcon className="h-4 w-4" />
-              </Link>
-            </div>
-          )}
+      <section className="grid gap-4 md:grid-cols-2">
+        <div className="study-panel"><h2>This week</h2><p className="text-sm">Sessions started, assessments and learning checks</p>
+          <ol className="mt-4 grid grid-cols-7 gap-1 text-center text-xs">{days.map(d => <li key={d.label}><span className="block">{d.count}</span><span className="mx-auto my-1 block w-4 rounded-sm bg-indigo-500" style={{height: 2 + d.count / Math.max(1,...days.map(day => day.count)) * 40}}/>{d.label}</li>)}</ol>
         </div>
-
+        <div className="study-panel"><h2>Subjects studied</h2>{subjects.length ? <ul>{subjects.map(([id,count]) => <li key={id}>{getSubjectEntry(id).subject} · {count} saved sessions</li>)}</ul> : <p>Your first session will appear here. <Link className="underline" href="/learn?start=1">Start learning</Link></p>}
+        </div>
+      </section>
+      {needsPractice.length > 0 && <section className="study-panel"><h2>Areas to improve</h2><ul className="space-y-2">{needsPractice.map(a => <li key={a.skillId}><Link className="underline" href={"/learn?start=1&topic="+encodeURIComponent(a.skillId)}>{a.skillId}</Link> · Latest assessment {a.percent}%{a.misconceptions[0] && " · " + a.misconceptions[0]}</li>)}</ul></section>}
+      <section className="study-panel"><h2>Milestones</h2>{sessions.some(s => s.lesson) && <p>Generated your first lesson</p>}{vm.verifiedSkillsCount > 0 && <p>Demonstrated a skill by assessment</p>}{progress.improvements.some(i => i.after > i.before) && <p>Improved an assessment score</p>}{!sessions.some(s => s.lesson) && !vm.verifiedSkillsCount && !progress.improvements.some(i => i.after > i.before) && <p>Generate a lesson or pass an assessment to record your first milestone.</p>}</section>
+      <section>
         <div className="rounded-xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-950 lg:col-span-7">
           <div className="flex items-center justify-between gap-2">
             <h2 className="text-base font-semibold">Recommended Next Steps</h2>
@@ -193,7 +109,7 @@ export default function DashboardPage() {
                 {vm.activitySeries.map((item, idx) => (
                   <div
                     key={`${item.label}-${idx}`}
-                    className="flex min-w-0 flex-1 flex-col items-center gap-1"
+                    className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1"
                   >
                     <span className="font-mono text-[10px] text-zinc-500 dark:text-zinc-400">
                       {item.score}%

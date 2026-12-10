@@ -19,33 +19,23 @@ import {
 } from "../common/Icons.jsx";
 
 export const SIDEBAR_SECTIONS = [
-  {
-    label: "Learning",
-    items: [
-      { href: "/dashboard", label: "Dashboard", icon: DashboardIcon },
-      { href: "/learn", label: "AI Tutor", icon: BookOpenIcon },
-      { href: "/explore", label: "Explore Concepts", icon: CompassIcon },
-    ],
-  },
-  {
-    label: "Skills",
-    items: [
-      { href: "/skills", label: "My Skills", icon: LayersIcon },
-      { href: "/analysis", label: "Skill Gap Analysis", icon: TargetIcon },
-      { href: "/roadmap", label: "Learning Roadmap", icon: MapIcon },
-    ],
-  },
-  {
-    label: "Career",
-    items: [{ href: "/careers", label: "Career Explorer", icon: BriefcaseIcon }],
-  },
-  {
-    label: "Personal",
-    items: [
-      { href: "/analytics", label: "Progress & Analytics", icon: BarChartIcon },
-      { href: "/profile", label: "Profile & Settings", icon: UserIcon },
-    ],
-  },
+  { label: "Learning", items: [
+    { href: "/", label: "Home", icon: DashboardIcon },
+    { href: "/learn", label: "Learn", icon: BookOpenIcon },
+    { href: "/learn/curriculum", label: "My Subjects", icon: CompassIcon },
+    { href: "/skills", label: "My Skills", icon: LayersIcon },
+  ] },
+  { label: "Development", items: [
+    { href: "/roadmap", label: "Learning Roadmap", icon: MapIcon },
+    { href: "/explore", label: "Concepts & assessments", icon: BookOpenIcon },
+    { href: "/analysis", label: "Skill progress", icon: TargetIcon },
+    { href: "/dashboard", label: "Dashboard", icon: DashboardIcon },
+    { href: "/analytics", label: "Activity history", icon: BarChartIcon },
+  ] },
+  { label: "Personal", items: [
+    { href: "/careers", label: "Career goals", icon: BriefcaseIcon },
+    { href: "/profile", label: "Profile", icon: UserIcon },
+  ] },
 ];
 
 function SidebarNavContent({ collapsed, onNavigate }) {
@@ -65,13 +55,15 @@ function SidebarNavContent({ collapsed, onNavigate }) {
               const Icon = item.icon;
               const active =
                 pathname === item.href ||
-                (item.href === "/learn" && pathname.startsWith("/learn/")) ||
-                (item.href === "/skills" && pathname.startsWith("/assessment/"));
+
+                (item.href === "/explore" && pathname.startsWith("/assessment/"));
               return (
                 <li key={item.href}>
                   <Link
+                    prefetch={false}
                     href={item.href}
-                    onNavigate={onNavigate}
+                    onClick={onNavigate}
+                    aria-label={item.label}
                     aria-current={active ? "page" : undefined}
                     title={collapsed ? item.label : undefined}
                     className={`flex min-h-10 items-center gap-3 rounded-lg px-2.5 py-2 text-sm font-medium transition-colors ${
@@ -81,7 +73,7 @@ function SidebarNavContent({ collapsed, onNavigate }) {
                     }`}
                   >
                     <Icon className="h-4 w-4" />
-                    {!collapsed ? <span className="truncate">{item.label}</span> : null}
+                    {!collapsed ? <span className="sidebar-label truncate">{item.label}</span> : null}
                   </Link>
                 </li>
               );
@@ -117,8 +109,8 @@ export default function Sidebar({ collapsed, onToggleCollapse, mobileOpen, onClo
   return (
     <>
       <aside
-        className={`hidden shrink-0 flex-col border-r border-zinc-200 bg-white transition-all duration-200 dark:border-zinc-800 dark:bg-zinc-950 lg:flex ${
-          collapsed ? "w-16" : "w-64"
+        className={`sticky top-0 hidden h-dvh shrink-0 flex-col border-r border-zinc-200 bg-white  dark:border-zinc-800 dark:bg-zinc-950 lg:flex ${
+          collapsed ? "w-20" : "w-64"
         }`}
       >
         <div className="flex h-16 items-center justify-between border-b border-zinc-200 px-3 dark:border-zinc-800">

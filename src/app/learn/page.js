@@ -5,7 +5,8 @@ import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import careers from "../../data/careers.json" with { type: "json" };
 import skills from "../../data/skills.json" with { type: "json" };
 import LoadingState from "../../components/common/LoadingState.jsx";
-import LearningWorkspace from "../../components/tutor/LearningWorkspace.jsx";
+import dynamic from "next/dynamic";
+const LearningWorkspace = dynamic(() => import("../../components/tutor/LearningWorkspace.jsx"), { loading: () => <LoadingState label="Opening workspace…" /> });
 import SubjectExplorer from "../../components/tutor/SubjectExplorer.jsx";
 import SessionHistory from "../../components/tutor/SessionHistory.jsx";
 import SessionSetup from "../../components/tutor/SessionSetup.jsx";
@@ -27,12 +28,15 @@ import {
 
 function LearnRoute() {
   const searchParams = useSearchParams();
-  return <LearnTutorContent key={searchParams.toString()} searchParams={searchParams} />;
+  const { hydrated, progress } = useApp();
+  if (!hydrated) return <main className="p-8"><LoadingState label="Opening tutor…" /></main>;
+  const saved = (progress.learningSessions || []).find(s => s.id === searchParams.get("resume"));
+  return <LearnTutorContent saved={saved} key={searchParams.toString()} searchParams={searchParams} />;
 }
 
-function LearnTutorContent({ searchParams }) {
-  const initialTopic = searchParams.get("topic") || "";
-  const initialSubject = searchParams.get("subject") || "";
+function LearnTutorContent({ searchParams, saved }) {
+  const initialTopic = saved?.topic || searchParams.get("topic") || "";
+  const initialSubject = saved?.subject || searchParams.get("subject") || "";
   const startInSetup = searchParams.get("start") === "1";
 
   const {
@@ -46,19 +50,26 @@ function LearnTutorContent({ searchParams }) {
     toggleSessionBookmark,
   } = useApp();
 
+  const initialResume = useRef(saved);
+  useEffect(() => {
+    if (initialResume.current) {
+      saveLearningSession({ ...initialResume.current, updatedAt: new Date().toISOString() });
+      initialResume.current = null;
+    }
+  }, [saveLearningSession]);
   const [view, setView] = useState(
-    startInSetup ? "setup" : initialTopic ? "workspace" : initialSubject ? "subject" : "home"
+    saved ? "workspace" : searchParams.get("history") || searchParams.get("resume") ? "history" : startInSetup ? "setup" : initialTopic ? "workspace" : initialSubject ? "subject" : "home"
   );
   const [subjectId, setSubjectId] = useState(initialSubject || "web-development");
-  const [language, setLanguage] = useState(getSubjectEntry(initialSubject).defaultLanguage);
-  const [objective, setObjective] = useState(undefined);
+  const [language, setLanguage] = useState(saved?.language || getSubjectEntry(initialSubject).defaultLanguage);
+  const [objective, setObjective] = useState(saved?.objective);
   const [topic, setTopic] = useState(initialTopic);
-  const [learnerLevel, setLearnerLevel] = useState("beginner");
-  const [activeSessionId, setActiveSessionId] = useState(null);
-  const [lesson, setLesson] = useState(null);
+  const [learnerLevel, setLearnerLevel] = useState(saved?.level || "beginner");
+  const [activeSessionId, setActiveSessionId] = useState(saved?.id || null);
+  const [lesson, setLesson] = useState(saved?.lesson || null);
   const [lessonMeta, setLessonMeta] = useState(null);
-  const [sources, setSources] = useState([]);
-  const [usedAnalogies, setUsedAnalogies] = useState([]);
+  const [sources, setSources] = useState(saved?.references || []);
+  const [usedAnalogies, setUsedAnalogies] = useState(saved?.usedAnalogies || []);
   const [answer, setAnswer] = useState("");
   const [feedback, setFeedback] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -78,7 +89,7 @@ function LearnTutorContent({ searchParams }) {
   const [quizResult, setQuizResult] = useState(null);
 
   const [chatInput, setChatInput] = useState("");
-  const [chatHistory, setChatHistory] = useState([]);
+  const [chatHistory, setChatHistory] = useState(saved?.conversation || []);
 
   const hasCooldown = Object.keys(retryCountdowns).length > 0;
   useEffect(() => {
@@ -131,6 +142,11 @@ function LearnTutorContent({ searchParams }) {
         <LoadingState label="Loading AI Tutor..." />
       </main>
     );
+  }
+
+  function leaveWorkspace(destination) {
+    if ((chatInput.trim() || answer.trim() || Object.keys(quizAnswers).length) && !window.confirm("Leave this session? Unsubmitted answers and messages will be lost.")) return;
+    setView(destination);
   }
 
   function startRequest(request) {
@@ -492,7 +508,16 @@ function LearnTutorContent({ searchParams }) {
           key={activeSessionId || topic}
           language={language}
           objective={objective}
-          onViewHistory={() => setView("history")}
+          onViewHistory={() => leaveWorkspace("history")}
+          onEndSession={() => leaveWorkspace("home")}
+          onNewSession={() => leaveWorkspace("setup")}
+          onSaveSession={() => {
+            const now = new Date().toISOString();
+            const id = activeSessionId || crypto.randomUUID();
+            saveLearningSession({ ...activeSession, id, subject: subjectId, title: lesson?.title || topic, topic, level: learnerLevel, language, objective, ...(lesson && {lesson}), conversation: chatHistory, createdAt: activeSession?.createdAt || now, updatedAt: now });
+            setActiveSessionId(id);
+            setNotice("Session saved on this device.");
+          }}
           subject={subjectEntry}
           topic={topic}
           learnerLevel={learnerLevel}
@@ -507,7 +532,7 @@ function LearnTutorContent({ searchParams }) {
           error={error}
           retryCountdowns={retryCountdowns}
           notice={notice}
-          onBackToSubject={() => setView("subject")}
+          onBackToSubject={() => leaveWorkspace("subject")}
           onGenerateLesson={handleGenerateLesson}
           onSearchSources={handleSearchSources}
           onToggleBookmark={toggleSessionBookmark}

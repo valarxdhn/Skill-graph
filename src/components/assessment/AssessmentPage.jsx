@@ -15,6 +15,9 @@ export default function AssessmentPage({ skillParam }) {
   const skill = skills.find((item) => item.id === skillParam);
   const { hydrated, updateSkillProgress, progress } = useApp();
   const [stage, setStage] = useState("loading");
+  const [index, setIndex] = useState(0);
+  const [marked, setMarked] = useState([]);
+  const [submitting, setSubmitting] = useState(false);
   const [questions, setQuestions] = useState([]);
   const [answers, setAnswers] = useState({});
   const [result, setResult] = useState(null);
@@ -36,7 +39,9 @@ export default function AssessmentPage({ skillParam }) {
         setQuestions(data.questions);
         setAnswers({});
         setResult(null);
-        setStage("questions");
+        setIndex(0);
+        setMarked([]);
+        setStage("intro");
       })
       .catch((requestError) => {
         if (!active) return;
@@ -81,6 +86,8 @@ export default function AssessmentPage({ skillParam }) {
   }
 
   async function submitAnswers() {
+    if (submitting) return;
+    setSubmitting(true);
     setError("");
     try {
       const submission = questions.map((question) => ({
@@ -112,7 +119,8 @@ export default function AssessmentPage({ skillParam }) {
       setStage("result");
     } catch (requestError) {
       setError(requestError.message || "The assessment could not be scored.");
-      setStage("error");
+    } finally {
+      setSubmitting(false);
     }
   }
 
@@ -138,7 +146,7 @@ export default function AssessmentPage({ skillParam }) {
         <StatusMessage variant="error">{error}</StatusMessage>
         <button
           type="button"
-          onClick={() => setRetryVersion((version) => version + 1)}
+          onClick={retake}
           className="rounded-md border border-zinc-300 px-4 py-2 text-sm font-medium"
         >
           Retry
@@ -146,6 +154,11 @@ export default function AssessmentPage({ skillParam }) {
       </main>
     );
   }
+
+  if (stage === "intro") return <main className="mx-auto w-full max-w-3xl space-y-5 px-4 py-10">
+    <PageHeader title={skill.name + " assessment"} description={`Answer ${questions.length} questions. You can change your choices before submitting.`} />
+    <button className="study-primary" onClick={() => setStage("questions")}>Start assessment</button>
+  </main>;
 
   if (stage === "result") {
     return (
@@ -202,8 +215,9 @@ export default function AssessmentPage({ skillParam }) {
             onClick={retake}
             className="rounded-md bg-zinc-900 px-4 py-2 text-sm font-medium text-white"
           >
-            Retake quiz
+            Retake assessment
           </button>
+          {result.correct < result.total && <Link className="study-secondary" href={"/learn?start=1&topic=" + encodeURIComponent(skill.name)}>Study weak areas</Link>}
           <Link
             href="/skills"
             className="rounded-md border border-zinc-300 px-4 py-2 text-sm font-medium"
@@ -221,12 +235,13 @@ export default function AssessmentPage({ skillParam }) {
       <PageHeader
         eyebrow="Skill assessment"
         title={skill.name}
-        description="Answer every question, review your choices, then submit for deterministic server-side scoring."
+        description="Answer at your own pace. Review your choices before submitting."
       />
       {stage === "questions" ? (
         <>
+          <p role="status">Question {index+1} of {questions.length}</p>
           <div className="space-y-5">
-            {questions.map((question, index) => (
+            {questions.slice(index, index + 1).map((question) => (
               <fieldset
                 key={question.id}
                 className="rounded-xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-950"
@@ -261,6 +276,9 @@ export default function AssessmentPage({ skillParam }) {
             ))}
           </div>
           <div className="flex flex-wrap items-center gap-3">
+            <button className="study-secondary" disabled={!index} onClick={() => setIndex(index-1)}>Previous</button>
+            <button className="study-secondary" aria-pressed={marked.includes(index)} onClick={() => setMarked(marked.includes(index) ? marked.filter(i => i !== index) : [...marked,index])}>{marked.includes(index) ? "Marked for review" : "Mark for review"}</button>
+            {index < questions.length-1 && <button className="study-primary" onClick={() => setIndex(index+1)}>Next question</button>}
             <button
               type="button"
               onClick={() => setStage("review")}
@@ -279,6 +297,7 @@ export default function AssessmentPage({ skillParam }) {
       ) : (
         <section className="space-y-4">
           <h2 className="text-xl font-semibold">Review before submitting</h2>
+          {error && <StatusMessage variant="error">{error}</StatusMessage>}
           {questions.map((question, index) => (
             <div
               key={question.id}
@@ -288,13 +307,14 @@ export default function AssessmentPage({ skillParam }) {
                 {index + 1}. {question.prompt}
               </p>
               <p className="mt-2 text-sm">
-                Selected: {question.options[answers[question.id]]}
+                {marked.includes(index) && "Marked for review · "}Selected: {question.options[answers[question.id]]}
               </p>
             </div>
           ))}
           <div className="flex flex-wrap gap-3">
             <button
               type="button"
+              disabled={submitting}
               onClick={() => setStage("questions")}
               className="rounded-md border border-zinc-300 px-4 py-2 text-sm font-medium"
             >
@@ -302,10 +322,11 @@ export default function AssessmentPage({ skillParam }) {
             </button>
             <button
               type="button"
+              disabled={submitting}
               onClick={submitAnswers}
               className="rounded-md bg-zinc-900 px-4 py-2 text-sm font-medium text-white"
             >
-              Submit assessment
+              {submitting ? "Submitting…" : "Submit assessment"}
             </button>
           </div>
         </section>

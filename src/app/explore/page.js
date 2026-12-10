@@ -14,6 +14,7 @@ import { SKILL_CATEGORY_LABELS } from "../../lib/skillCatalog.js";
 
 function ExploreConceptsContent() {
   const searchParams = useSearchParams();
+  const assessOnly = searchParams.get("assess") === "1";
   const initialQuery = searchParams.get("q") || "";
   const { studentSkills, progress, hydrated } = useApp();
   const [query, setQuery] = useState(initialQuery);
@@ -28,6 +29,7 @@ function ExploreConceptsContent() {
   const filtered = useMemo(() => {
     const q = query.trim().toLocaleLowerCase();
     return skills.filter((skill) => {
+      if (assessOnly && !skill.quizzable) return false;
       if (category !== "all" && skill.category !== category) return false;
       if (!q) return true;
       return (
@@ -36,7 +38,7 @@ function ExploreConceptsContent() {
         (skill.aliases || []).some((a) => a.toLocaleLowerCase().includes(q))
       );
     });
-  }, [query, category]);
+  }, [query, category, assessOnly]);
 
   if (!hydrated) {
     return (
@@ -50,8 +52,8 @@ function ExploreConceptsContent() {
     <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 px-4 py-8 sm:px-6">
       <PageHeader
         eyebrow="Concept discovery"
-        title="Explore Concepts"
-        description="Browse CSE skills and prerequisites from the verified catalogue. Launch an AI Tutor session or take a server-scored assessment."
+        title={assessOnly ? "Assessments" : "Explore concepts"}
+        description="Find a concept to study or check what you know with an assessment."
       />
 
       <div className="flex flex-col gap-4 rounded-xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-950">

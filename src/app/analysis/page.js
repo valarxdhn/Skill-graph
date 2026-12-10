@@ -17,7 +17,7 @@ import { getCareers } from "../../services/api.js";
 
 const categoryDetails = {
   strong: {
-    title: "Strong skills",
+    title: "Demonstrated skills",
     description: "Your latest valid assessment meets the existing pass requirement for these skills.",
   },
   developing: {
@@ -29,7 +29,7 @@ const categoryDetails = {
     description: "These career requirements have no skill record or valid assessment in your profile.",
   },
   unverified: {
-    title: "Unverified skills",
+    title: "Not yet assessed",
     description: "You reported these skills, but a self-rating is not an assessment result.",
   },
 };
@@ -125,8 +125,8 @@ export default function AnalysisPage() {
     <main className="mx-auto w-full max-w-6xl flex-1 space-y-8 px-4 py-8 sm:px-6 lg:py-12">
       <PageHeader
         eyebrow="Career report"
-        title="Your skill-gap analysis"
-        description="A deterministic comparison of your saved skill records and assessment history against one catalogue career."
+        title="Your skill progress"
+        description="See which skills you have demonstrated and what to study for your career goal."
       >
         <div className="flex flex-wrap gap-3">
           <Link className="text-sm font-medium underline underline-offset-4" href="/skills">
@@ -204,20 +204,19 @@ export default function AnalysisPage() {
                 {targetCareer.description}
               </p>
               <p className="pt-1 text-xs text-zinc-600 dark:text-zinc-400">
-                Readiness uses existing scoring rules and unreviewed career weights; it is not a
-                hiring prediction or an externally validated measure.
+                The career weights are estimates. Use this score to choose skills to practise.
               </p>
             </div>
             <div className="flex flex-col justify-center rounded-xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-950 sm:p-6">
               <p className="text-sm font-medium text-zinc-600 dark:text-zinc-400">
-                Career readiness
+                Weighted skill coverage
               </p>
-              <p className="mt-1 text-5xl font-semibold tabular-nums" aria-label={`${analysis.readiness} percent`}>
+              <p className="mt-1 text-3xl font-semibold tabular-nums" aria-label={`${analysis.readiness} percent`}>
                 {analysis.readiness}%
               </p>
               <div
                 role="progressbar"
-                aria-label="Career readiness"
+                aria-label="Weighted skill coverage"
                 aria-valuemin={0}
                 aria-valuemax={100}
                 aria-valuenow={analysis.readiness}
@@ -281,7 +280,7 @@ export default function AnalysisPage() {
           >
             <div>
               <h2 id="analysis-priorities" className="text-xl font-semibold">
-                Priority skills
+                What should I learn next?
               </h2>
               <p className="mt-1 text-sm leading-6 text-zinc-600 dark:text-zinc-400">
                 Existing prerequisite relationships are ordered first; career requirement weights
@@ -309,6 +308,7 @@ export default function AnalysisPage() {
                     <span className="text-xs text-zinc-600 dark:text-zinc-400">
                       {item.isCareerRequirement ? "Career requirement" : "Prerequisite"}
                     </span>
+                    <Link className="study-secondary" href={"/learn?start=1&topic=" + encodeURIComponent(skillById.get(item.skillId)?.name || item.skillId)}>Start learning</Link>
                     {item.weight !== null ? (
                       <span className="text-xs text-zinc-600 dark:text-zinc-400">
                         Weight {Math.round(item.weight * 100)}%

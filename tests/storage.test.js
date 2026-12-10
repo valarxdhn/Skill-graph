@@ -31,6 +31,13 @@ afterEach(() => {
 });
 
 describe("application storage", () => {
+  it("retains optional academic details and learning preferences across a reload", () => {
+    const state = createDefaultAppState();
+    Object.assign(state.profile, { academicYear: "2", semester: "3", preferredLanguage: "java" });
+    expect(migrateAppState(state).profile).toEqual(state.profile);
+    expect(() => migrateAppState({ ...state, profile: { ...state.profile, semester: "9" } })).toThrow();
+  });
+
   it("loads a safe default without writing over an empty store", () => {
     const storage = createMemoryStorage();
     installStorage(storage);

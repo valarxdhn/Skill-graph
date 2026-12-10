@@ -109,9 +109,9 @@ export default function SkillsPage() {
   return (
     <main className="mx-auto w-full max-w-6xl flex-1 space-y-8 px-4 py-8 sm:px-6 lg:py-12">
       <PageHeader
-        eyebrow="My skills"
-        title="Build your skill profile"
-        description="Browse the existing SkillGraph catalogue, search names and aliases, and track your own ratings separately from verified assessment results."
+
+        title="My Skills"
+        description="Track what you know and what you are working to improve."
       />
 
       <section aria-label="Skill summary" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">

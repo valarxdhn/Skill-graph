@@ -506,8 +506,19 @@ export const StudentSkillStatusSchema = z.enum([
   "missing",
 ]);
 
+const studyProfileFields = {
+  university: z.string().trim().max(120).optional(),
+  academicYear: z.enum(["", "1", "2", "3", "4"]).optional(),
+  semester: z.enum(["", "1", "2", "3", "4", "5", "6", "7", "8"]).optional(),
+  scheme: z.string().trim().max(80).optional(),
+  preferredLevel: z.enum(["", "beginner", "intermediate", "advanced"]).optional(),
+  preferredLanguage: z.enum(["", "javascript", "python", "java", "sql"]).optional(),
+  learningObjective: z.string().trim().max(160).optional(),
+};
+
 export const StudentProfileSchema = z
   .object({
+    ...studyProfileFields,
     id: z.literal("student-local"),
     name: z.string().max(80),
     email: OptionalEmailSchema,
@@ -520,6 +531,7 @@ export const StudentProfileSchema = z
 
 export const StudentProfileUpdateSchema = z
   .object({
+    ...studyProfileFields,
     name: ProfileNameSchema.min(1).optional(),
     email: OptionalEmailSchema.optional(),
     education: ProfileEducationSchema.optional(),
@@ -529,6 +541,7 @@ export const StudentProfileUpdateSchema = z
 
 export const StudentProfileFormSchema = z
   .object({
+    ...studyProfileFields,
     name: ProfileNameSchema.min(1),
     email: OptionalEmailSchema,
     education: ProfileEducationSchema,

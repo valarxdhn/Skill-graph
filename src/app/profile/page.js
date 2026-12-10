@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useState } from "react";
 import careers from "../../data/careers.json" with { type: "json" };
@@ -16,6 +17,14 @@ import {
   StudentProfileUpdateSchema,
 } from "../../lib/schemas.js";
 
+const ArchitectureDemo = dynamic(() => import("../../components/common/ArchitectureDemo.jsx"));
+
+const studyFields = [
+  ["university","University"], ["academicYear","Academic year",["1","2","3","4"]],
+  ["semester","Semester",["1","2","3","4","5","6","7","8"]], ["scheme","Academic scheme"],
+  ["preferredLevel","Explanation level",["beginner","intermediate","advanced"]],
+  ["preferredLanguage","Preferred language",["javascript","python","java","sql"]], ["learningObjective","Learning objective"],
+];
 const fieldClassName =
   "rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-700";
 
@@ -35,6 +44,7 @@ export default function ProfilePage() {
     setTargetCareer,
     addStudentSkill,
   } = useApp();
+  const [showStorage, setShowStorage] = useState(false);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(null);
   const [fieldErrors, setFieldErrors] = useState({});
@@ -54,6 +64,7 @@ export default function ProfilePage() {
   }
 
   const formValues = draft || {
+    ...Object.fromEntries(studyFields.map(([key]) => [key, profile[key] || ""])),
     name: profile.name,
     email: profile.email,
     education: profile.education,
@@ -80,6 +91,10 @@ export default function ProfilePage() {
 
   function submitProfile(event) {
     event.preventDefault();
+    if (formValues.academicYear && formValues.semester && Number(formValues.academicYear) !== Math.ceil(Number(formValues.semester)/2)) {
+      setFieldErrors({ semester: "Choose a semester in your selected academic year." });
+      return;
+    }
     const result = StudentProfileFormSchema.safeParse(formValues);
     if (!result.success) {
       const errors = {};
@@ -94,6 +109,7 @@ export default function ProfilePage() {
 
     try {
       updateProfile({
+        ...Object.fromEntries(studyFields.map(([key]) => [key,result.data[key]])),
         name: result.data.name,
         email: result.data.email,
         education: result.data.education,
@@ -188,6 +204,7 @@ export default function ProfilePage() {
           noValidate
           className="space-y-5 rounded-xl border border-zinc-200 bg-white p-5 shadow-sm dark:border-zinc-800 dark:bg-zinc-950 sm:p-7"
         >
+          <h2 className="text-lg font-semibold">Personal information</h2>
           <FormField id="profile-name" label="Full name" error={fieldErrors.name}>
             <input
               id="profile-name"
@@ -223,6 +240,7 @@ export default function ProfilePage() {
               className={fieldClassName}
             />
           </FormField>
+          <h2 className="text-lg font-semibold">Academic information</h2>
           <FormField id="profile-education" label="Education or qualification (optional)" error={fieldErrors.education}>
             <input
               id="profile-education"
@@ -236,6 +254,14 @@ export default function ProfilePage() {
               className={fieldClassName}
             />
           </FormField>
+          {studyFields.map(([key,label,options]) => <div key={key}>
+            {key === "preferredLevel" && <h2 className="mb-4 text-lg font-semibold">Learning preferences</h2>}
+            <FormField id={key} label={label + " (optional)"} error={fieldErrors[key]}>
+              {options ? <select id={key} className={fieldClassName} value={formValues[key]} onChange={e => changeField(key,e.target.value)}>
+                <option value="">Choose…</option>{options.map(o => <option key={o}>{o}</option>)}</select> :
+                <input id={key} className={fieldClassName} maxLength={key === "scheme" ? 80 : key === "university" ? 120 : 160} value={formValues[key]} onChange={e => changeField(key,e.target.value)}/>}
+            </FormField></div>)}
+          <h2 className="text-lg font-semibold">Career goal</h2>
           <FormField id="profile-career" label="Target career (optional)">
             <select
               id="profile-career"
@@ -317,6 +343,7 @@ export default function ProfilePage() {
               </dt>
               <dd className="mt-1 text-sm">{formatDate(profile.updatedAt)}</dd>
             </div>
+            {studyFields.filter(([key]) => profile[key]).map(([key,label]) => <div key={key}><dt className="text-xs">{label}</dt><dd>{profile[key]}</dd></div>)}
           </dl>
           <div className="flex flex-wrap gap-3 border-t border-zinc-200 pt-4 dark:border-zinc-800">
             <Link className="text-sm font-medium underline underline-offset-4" href="/skills">
@@ -422,6 +449,10 @@ export default function ProfilePage() {
       {!profile.name && !isEditing ? (
         <EmptyState title="Profile incomplete" description="Add your full name to create a profile." />
       ) : null}
+      <details className="study-panel" onToggle={e => setShowStorage(e.currentTarget.open)}>
+        <summary className="cursor-pointer font-medium">Device storage and diagnostics</summary>
+        {showStorage && <ArchitectureDemo />}
+      </details>
     </main>
   );
 }

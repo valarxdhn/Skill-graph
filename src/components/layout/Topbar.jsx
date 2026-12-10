@@ -8,15 +8,17 @@ import { MenuIcon, SearchIcon, UserIcon, XIcon } from "../common/Icons.jsx";
 import SearchInput from "../common/SearchInput.jsx";
 
 const ROUTE_TITLES = {
+  "/": "Home",
   "/dashboard": "Dashboard",
-  "/learn": "AI Tutor & Learning Workspace",
-  "/learn/curriculum": "CSE Curriculum",
+  "/learn": "Learn",
+  "/learn/curriculum": "My Subjects",
   "/explore": "Explore Concepts",
   "/skills": "My Skills",
-  "/analysis": "Skill Gap Analysis",
+  "/analysis": "Skill progress",
   "/roadmap": "Learning Roadmap",
   "/careers": "Career Explorer",
-  "/analytics": "Progress & Analytics",
+  "/analytics": "Activity history",
+  "/search": "Search",
   "/profile": "Profile & Settings",
 };
 
@@ -45,7 +47,7 @@ export default function Topbar({ mobileOpen, onOpenMobile }) {
     event.preventDefault();
     const q = search.trim();
     setMobileSearchOpen(false);
-    router.push(q ? `/explore?q=${encodeURIComponent(q)}` : "/explore");
+    router.push(`/search?q=${encodeURIComponent(q)}`);
   }
 
   return (
@@ -71,8 +73,8 @@ export default function Topbar({ mobileOpen, onOpenMobile }) {
         <SearchInput
           value={search}
           onChange={(event) => setSearch(event.target.value)}
-          placeholder="Search concepts or skills..."
-          ariaLabel="Search concepts or skills"
+          placeholder="Search subjects, skills or sessions..."
+          ariaLabel="Search subjects, skills or sessions"
         />
       </form>
 
@@ -96,8 +98,8 @@ export default function Topbar({ mobileOpen, onOpenMobile }) {
           <SearchInput
             value={search}
             onChange={(event) => setSearch(event.target.value)}
-            placeholder="Search concepts or skills..."
-            ariaLabel="Search concepts or skills"
+            placeholder="Search subjects, skills or sessions..."
+            ariaLabel="Search subjects, skills or sessions"
             autoFocus
           />
         </form>

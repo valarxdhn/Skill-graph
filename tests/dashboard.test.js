@@ -5,6 +5,16 @@ import { analyzeStudentCareerGap } from "../src/lib/studentSkillAnalysis.js";
 import { generateAdaptiveRecommendations } from "../src/lib/teaching/learningState.js";
 
 describe("dashboard view model and prioritySkills regression tests", () => {
+  it("uses the saved assessment date when mixing assessments and tutor checks", () => {
+    const takenAt = "2026-10-03T00:00:00.000Z";
+    const vm = buildDashboardViewModel({ progress: {
+      assessments: [{ skillId: "sql", correct: 4, total: 5, percent: 80, takenAt }],
+      learningHistory: [{ topic: "joins", masteryScore: 70, at: "2026-10-01T00:00:00.000Z" }],
+    } });
+    expect(vm.recentEvents[0].at).toBe(takenAt);
+    expect(vm.activitySeries.at(-1).at).toBe(takenAt);
+  });
+
   it("builds selected career readiness and prioritySkills objects cleanly", () => {
     const career = careers[0];
     const vm = buildDashboardViewModel({

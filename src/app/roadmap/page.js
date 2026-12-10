@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import careers from "../../data/careers.json" with { type: "json" };
 import skills from "../../data/skills.json" with { type: "json" };
@@ -20,9 +21,10 @@ export default function RoadmapPage() {
     setRoadmapTasks,
     completeRoadmapTask,
   } = useApp();
+  const [filter, setFilter] = useState("All");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
-  const [roadmap, setRoadmap] = useState(null);
+  const [generated, setRoadmap] = useState(null);
 
   if (!hydrated) {
     return (
@@ -33,6 +35,12 @@ export default function RoadmapPage() {
   }
 
   const career = careers.find((item) => item.id === profile.targetCareerId);
+
+  const roadmap = generated || (progress.roadmapTaskIds.length ? {
+    steps: progress.roadmapTaskIds.map(skillId => ({
+      skillId, why: "Saved in your learning roadmap.", tip: "Study the concept, then check your understanding.",
+    })),
+  } : null);
 
   async function createRoadmap() {
     if (!career) return;
@@ -84,8 +92,8 @@ export default function RoadmapPage() {
     <main className="mx-auto w-full max-w-5xl flex-1 space-y-6 px-4 py-8 sm:px-6 lg:py-12">
       <PageHeader
         eyebrow="Personalized roadmap"
-        title="Your next learning steps"
-        description="The skill order is deterministic and prerequisite-aware. AI text, when available, adds explanations only."
+        title="Your learning roadmap"
+        description="Follow the recommended skills for your career goal. You can study any step at any time."
       />
 
       {!career ? (
@@ -120,10 +128,14 @@ export default function RoadmapPage() {
                   The roadmap is capped at 15 steps for this MVP.
                 </StatusMessage>
               ) : null}
+              <label className="block text-sm">Show steps <select className="study-secondary" value={filter} onChange={e => setFilter(e.target.value)}>{["All","Not started","In progress","Completed"].map(s => <option key={s}>{s}</option>)}</select></label>
               <ol className="space-y-3">
                 {roadmap.steps.map((step, index) => {
                   const skill = skills.find((item) => item.id === step.skillId);
                   const completed = progress.completedRoadmapTaskIds?.includes(step.skillId);
+                  const started = studentSkills.some(s => s.skillId === step.skillId) || progress.learningSessions?.some(s => s.topic.toLowerCase() === skill?.name.toLowerCase());
+                  const status = completed ? "Completed" : started ? "In progress" : "Not started";
+                  if (filter !== "All" && status !== filter) return null;
                   return (
                     <li
                       key={step.skillId}
@@ -132,13 +144,15 @@ export default function RoadmapPage() {
                       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                         <div className="min-w-0">
                           <p className="text-xs font-medium uppercase tracking-wide text-zinc-500">
-                            Step {index + 1}
+                            Step {index + 1} · {status}
                           </p>
                           <h2 className="mt-1 text-lg font-semibold">{skill?.name || step.skillId}</h2>
                           <p className="mt-2 text-sm leading-6 text-zinc-700 dark:text-zinc-300">{step.why}</p>
                           <p className="mt-1 text-sm leading-6 text-zinc-700 dark:text-zinc-300">
                             <strong>Practice:</strong> {step.tip}
                           </p>
+                          <p className="mt-2 text-sm">Prerequisites: {skill?.prerequisites.map(id => skills.find(s => s.id === id)?.name || id).join(", ") || "None listed"}</p>
+                          <Link className="mt-2 inline-block text-sm font-semibold underline" href={"/learn?start=1&topic=" + encodeURIComponent(skill?.name || step.skillId)}>Start learning</Link>
                           {step.usedFallback ? (
                             <p className="mt-2 text-xs text-amber-700 dark:text-amber-400">
                               AI unavailable; deterministic fallback guidance is shown.

@@ -46,7 +46,7 @@ export default function AnalyticsPage() {
     <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 px-4 py-8 sm:px-6">
       <PageHeader
         eyebrow="Evidence & mastery"
-        title="Progress & Analytics"
+        title="Your activity history"
         description="Track assessment performance, skill verification distribution, repeated misconceptions, and roadmap completion from your local learning state."
       />
 
@@ -81,7 +81,7 @@ export default function AnalyticsPage() {
             <div className="mt-4 space-y-3">
               <div className="flex h-44 items-end gap-2 rounded-lg border border-zinc-200 bg-zinc-50 p-3 dark:border-zinc-800 dark:bg-zinc-900">
                 {progress.assessments.slice(-10).map((item, idx) => (
-                  <div key={`${item.skillId}-${item.at}-${idx}`} className="flex flex-1 flex-col items-center gap-1 min-w-0">
+                  <div key={`${item.skillId}-${(item.takenAt || item.at)}-${idx}`} className="flex h-full flex-1 flex-col items-center justify-end gap-1 min-w-0">
                     <span className="font-mono text-[10px] text-zinc-500 dark:text-zinc-400">
                       {item.percent}%
                     </span>

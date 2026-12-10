@@ -1,32 +1,48 @@
-# SkillGraph UI Architecture
+# Student workspace redesign
 
-## Application Shell & Layout
+## Navigation and layout
 
-All routes share `src/components/layout/AppShell.jsx`, which preserves the existing zinc/white/dark color palette (`src/app/globals.css`).
+The audit found two competing home screens, a skill-only top-bar search, shared components that silently dropped their action links, and an assessment retry button that stayed on the error screen. Home now owns the next study action. The dashboard summarizes completed activity. Every student route uses the same shell.
 
-- **Landing Page (`/`):** Renders a compact top header, hero with workspace preview, 5-stage learning cycle, 6 core capability cards, 4-step workflow, transparency notice, architecture check, and footer.
-- **Application Routes (`/dashboard`, `/learn`, `/explore`, `/skills`, `/assessment/[skill]`, `/analysis`, `/roadmap`, `/careers`, `/analytics`, `/profile`):**
-  - **Left Sidebar** (`src/components/layout/Sidebar.jsx`): Collapsible on desktop (`w-64` / `w-16`) and slide-over drawer on mobile, organized into `Learning`, `Skills`, `Career`, and `Personal` sections with active-route highlighting.
-  - **Topbar** (`src/components/layout/Topbar.jsx`): Displays the current page title, mobile menu toggle, concept search routing to `/explore?q=...`, and learner profile dropdown. On small screens, search expands into a full-width row; desktop keeps the inline search field.
+| Page | Student workflow |
+| --- | --- |
+| Home | Start a session, open history, resume a saved lesson, or follow a review recommendation based on the latest topic check. |
+| Learn | Choose study context, topic and learning preferences in three steps. Review lesson sections one at a time. Use the workspace modes for examples, code, questions and practice. |
+| My Subjects | Browse by year, semester, scheme, course code or reviewed topic. Open the official listing or a linked tutor topic. Course cards identify partial coverage. |
+| Skills | Search, filter and group skills. Adjust self-ratings, open a lesson or take an available assessment. Assessment results determine verification. |
+| Career goals | Compare the seeded careers, expand their skill requirements and choose a target. |
+| Skill progress | Review demonstrated, developing, missing and unassessed skills. Follow a career requirement or prerequisite into a lesson. |
+| Concepts and assessments | Browse concepts and prerequisites. The assessment shortcut on Home filters the catalogue to assessed skills. |
+| Assessment | Start, answer one question at a time, flag questions, review choices and submit. Scoring stays on the server. If scoring fails, choices remain available. |
+| Dashboard and activity history | Review the last seven days of recorded events, subjects studied, assessment results, milestones, weak skills and changes over time. |
+| Roadmap | Generate a career-oriented sequence, filter by study status, review prerequisites and open lessons and mark steps complete. Saved step IDs remain available on reload. |
+| Profile | Edit personal and academic details, study preferences and career goal. Resume extraction and device diagnostics remain available. |
+| Search | Search subjects, modules, reviewed topics and subtopics, skills and saved sessions locally. Course results open the matching semester and course. Session results resume the specific saved record. |
 
-## Pages & Data Sources
+## Components and interaction
 
-| Route | Purpose | Data Source |
-|---|---|---|
-| `/` | Product landing page & workflow overview | Static copy + `ArchitectureDemo` |
-| `/dashboard` | Welcome, KPI overview, Continue Learning, Recommendations, Activity chart, Roadmap preview, Category verification, Recent activity | `AppContext`, `skills.json`, `careers.json`, `learningState.js`, `studentSkillAnalysis.js` |
-| `/learn` | 2-column AI Tutor workspace + Controlled JS Execution Trace + Learning sidebar | `/api/knowledge`, `/api/teach`, `/api/teach/feedback`, `/api/trace`, `AppContext` |
-| `/explore` | Searchable, category-filtered concept discovery with prerequisite and quiz availability | `skills.json`, `AppContext` |
-| `/skills` | Master catalogue search/filter and student skill CRUD | `/api/skills`, `AppContext`, `skillCatalog.js` |
-| `/assessment/[skill]` | Server-scored quizzes with review and misconception feedback | `/api/questions/[skillId]`, `/api/assessment/score`, `AppContext` |
-| `/analysis` | Deterministic career coverage and gap breakdown | `careers.json`, `skills.json`, `studentSkillAnalysis.js` |
-| `/roadmap` | Prerequisite-ordered learning roadmap and task completion | `/api/roadmap`, `AppContext` |
-| `/careers` | Career requirement explorer and target selection | `/api/careers`, `/api/skills`, `AppContext` |
-| `/analytics` | Assessment score trajectory, verification distribution, repeated misconceptions, improvement history | `AppContext` (`progress`, `studentModel`) |
-| `/profile` | Local profile, education, target career, and AI resume extraction | `AppContext`, `/api/extract-skills` |
+- `AppShell`, `Sidebar` and `Topbar` share route navigation, a skip link, a persistent desktop collapse preference, a modal mobile drawer and global search. The profile disclosure and drawer support the keyboard.
+- `globals.css` defines shared surfaces, borders, text, action, focus and semantic status colors. Shared button styles use native links and buttons. `PageHeader`, `EmptyState`, `ProgressBar`, `StatCard`, `SearchInput` and `LoadingState` serve the page-level workflows.
+- Lucide React supplies the interface icons. The existing SkillGraph logo stays in place. Motion for React's small animation hook animates changes to progress bars. CSS handles page entry, pressed states, drawer and disclosure transitions. Reduced-motion preferences disable decorative movement.
+- The workspace and visualization renderer are loaded on demand. Storage diagnostics load when opened. Global search builds its curriculum index once per loaded search module and defers filtering while typing. Sidebar links fetch their destination on navigation.
+- Profile additions are optional bounded fields in the existing Zod schemas. Existing profiles and saved sessions keep their storage format. The app continues to store learning data in the current browser.
 
-## Reusable Components
+## Verification
 
-- **Layout:** `AppShell.jsx`, `Sidebar.jsx`, `Topbar.jsx`
-- **Common:** `Icons.jsx`, `ProgressBar.jsx`, `SearchInput.jsx`, `PageHeader.jsx`, `StatCard.jsx`, `EmptyState.jsx`, `LoadingState.jsx`, `StatusMessage.jsx`, `SkillStatusBadge.jsx`, `SkillCatalogCard.jsx`, `FormField.jsx`
-- **Visualization:** `VisualizationRenderer.jsx`, `ArrayVisualizer.jsx`, `SortingVisualizer.jsx`, `LinkedListVisualizer.jsx`, `TreeVisualizer.jsx`, `GraphVisualizer.jsx`, `VariableInspector.jsx`, `ExecutionControls.jsx`
+The production browser checks used an isolated Chrome profile and local Next.js production servers. The comparison build used commit `cb52831`. Screenshots covered the 13 page types at 375, 768 and 1440 pixels. Viewport checks covered 375, 430, 768, 1280 and 1600 pixels.
+
+| Cold route | Script bytes before | Script bytes after | DOMContentLoaded before | DOMContentLoaded after |
+| --- | ---: | ---: | ---: | ---: |
+| Home | 246,322 | 225,923 | 318 ms | 127 ms |
+| Learn | 272,875 | 210,259 | 131 ms | 237 ms |
+| Dashboard | 269,377 | 237,441 | 153 ms | 158 ms |
+
+Figures are medians of three fresh browser contexts per route on localhost. Script bytes are the sum of encoded response sizes of script-initiated resources recorded when the main heading became visible. DOMContentLoaded is measured from navigation start. Background load and prefetch timing varied. Total emitted JavaScript across all routes grew from 1,082,855 to 1,130,994 bytes, including the new search route and deferred chunks.
+
+Functional checks covered keyboard dismissal and focus return, curriculum search, profile persistence, career selection, roadmap completion, skill addition, one-question assessments and scoring, assessment-load failure and retry, session history, direct resume, and tutor outage messaging. A saved lesson fixture exercised the outline, previous/next controls and tutor input on small and large screens. The actual unconfigured tutor returned its unavailable state. Live generated lesson quality requires a configured provider.
+
+Run `npm install`, `npm run lint`, `npm test`, `npm run validate-data` and `npm run build` to reproduce the project checks. Use `npm run start` to serve the build. npm reported existing ESLint 10 peer-range warnings from plugins included by eslint-config-next.
+
+## Data limits
+
+The curriculum displays reviewed data from the course catalogue. Missing module details, textbook mappings, academic prerequisite links and completion records require additional evidence. Roadmaps use the existing career skill graph. The weekly chart counts saved session starts, assessment attempts and tutor checks. Clearing history or exceeding the retained session limit changes what can be shown. Session counts and checked topics are distinct from syllabus completion.

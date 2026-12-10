@@ -66,7 +66,7 @@ export function buildDashboardViewModel({ profile, studentSkills, progress } = {
     ...assessments.map((a) => ({
       label: a.skillId,
       score: a.percent,
-      at: a.at,
+      at: a.takenAt || a.at,
       kind: "Assessment",
     })),
     ...learningHistory.map((h) => ({
@@ -81,10 +81,10 @@ export function buildDashboardViewModel({ profile, studentSkills, progress } = {
 
   const recentEvents = [
     ...assessments.map((a) => ({
-      id: `assess-${a.skillId}-${a.at}`,
+      id: `assess-${a.skillId}-${a.takenAt || a.at}`,
       title: `Assessment completed: ${a.skillId}`,
       detail: `Scored ${a.percent}% (${a.correct}/${a.total})`,
-      at: a.at,
+      at: a.takenAt || a.at,
     })),
     ...learningHistory.map((h) => ({
       id: `learn-${h.topic}-${h.at}`,

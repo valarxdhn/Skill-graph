@@ -9,7 +9,8 @@ import {
 import { getConceptVisualisation } from "../../lib/visualization/conceptRegistry.js";
 import EmptyState from "../common/EmptyState.jsx";
 import StatusMessage from "../common/StatusMessage.jsx";
-import VisualizationRenderer from "../visualization/VisualizationRenderer.jsx";
+import dynamic from "next/dynamic";
+const VisualizationRenderer = dynamic(() => import("../visualization/VisualizationRenderer.jsx"), { loading: () => <p role="status">Opening visualization…</p> });
 import { ChevronLeftIcon } from "../common/Icons.jsx";
 import ConceptVideoPanel from "./ConceptVideoPanel.jsx";
 
@@ -51,6 +52,9 @@ const ADAPT_ACTIONS = [
 const CHAT_SUGGESTIONS = [
   "Explain this concept simply",
   "Give a simpler example",
+  "Give me a hint",
+  "Explain with a diagram",
+  "Check my understanding",
   "Why does this code work?",
   "Compare this with a related concept",
 ];
@@ -61,6 +65,9 @@ export default function LearningWorkspace({
   language,
   objective,
   onViewHistory,
+  onEndSession,
+  onNewSession,
+  onSaveSession,
   learnerLevel,
   onChangeLevel,
   lesson,
@@ -97,6 +104,7 @@ export default function LearningWorkspace({
   traceVisualization,
 }) {
   const [activeTab, setActiveTab] = useState("learn");
+  const [sectionIndex, setSectionIndex] = useState(0);
   const [selectedAlgoPreset, setSelectedAlgoPreset] = useState(null);
 
   const retryCountdown = retryCountdowns[error?.request] || 0;
@@ -127,6 +135,12 @@ export default function LearningWorkspace({
 
           <div className="flex flex-wrap items-center gap-2">
             <button type="button" onClick={onViewHistory} disabled={loading} className="min-h-10 px-2 text-sm underline underline-offset-4">Learning history</button>
+            <details className="relative"><summary className="study-secondary">Session options</summary>
+              <div className="absolute right-0 z-10 grid w-44 gap-1 rounded-lg border bg-white p-2 dark:bg-zinc-950">
+                <button type="button" disabled={loading} onClick={onSaveSession}>Save session</button>
+                <button type="button" disabled={loading} onClick={onNewSession}>Start new session</button>
+                <button type="button" disabled={loading} onClick={onEndSession}>End session</button>
+              </div></details>
             {modelTopic ? (
               <span className="rounded-full border border-zinc-200 px-2.5 py-1 text-xs font-medium dark:border-zinc-800">
                 {modelTopic.masteryState}
@@ -180,10 +194,10 @@ export default function LearningWorkspace({
         </div>
       </header>
 
-      <div className="grid items-start gap-4 lg:grid-cols-[11rem_minmax(0,1fr)] lg:gap-6">
+      <div className={`grid items-start gap-4 lg:grid-cols-[11rem_minmax(0,1fr)] lg:gap-6 ${activeTab !== "chat" ? "2xl:grid-cols-[9rem_minmax(0,1fr)_16rem]" : ""}`}>
         <nav
           aria-label="Learning workspace modes"
-          className="grid grid-cols-2 gap-1 rounded-xl border border-zinc-200 bg-white p-2 sm:grid-cols-4 lg:grid-cols-1 dark:border-zinc-800 dark:bg-zinc-950"
+          className="grid grid-cols-2 gap-1 rounded-xl border border-zinc-200 bg-white p-2 sm:grid-cols-4 lg:sticky lg:top-20 lg:grid-cols-1 dark:border-zinc-800 dark:bg-zinc-950"
         >
           {TABS.filter(({ id }) => id !== "trace" || language === "javascript").map((tab) => {
             const active = activeTab === tab.id;
@@ -204,7 +218,7 @@ export default function LearningWorkspace({
             );
           })}
         </nav>
-      <div className="min-w-0 space-y-4 sm:space-y-6">
+      <div className={`min-w-0 space-y-4 sm:space-y-6 ${activeTab === "chat" && !loading && !error && !notice ? "hidden" : ""}`}>
         <div role="status" aria-atomic="true">
           {loading && (
             <div className="flex items-center gap-3 rounded-xl border border-indigo-200 bg-indigo-50 p-4 text-sm text-indigo-950 dark:border-indigo-800 dark:bg-indigo-950 dark:text-indigo-100">
@@ -216,9 +230,9 @@ export default function LearningWorkspace({
         {error && (
           <section className="space-y-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-950 dark:border-red-900 dark:bg-red-950 dark:text-red-100">
             <div role="alert">
-              <p className="font-semibold">{needsConfiguration ? "AI Tutor isn’t configured" : "Couldn’t complete this request"}</p>
+              <p className="font-semibold">{needsConfiguration ? "AI Tutor is unavailable" : "Couldn’t complete this request"}</p>
               <p className="mt-1">{needsConfiguration
-                ? "An administrator needs to configure a working AI provider. You can still use the visualisations and source references."
+                ? "The tutor is temporarily unavailable. You can still explore visualizations and read the references."
                 : error.message}</p>
             </div>
             <div className="flex flex-wrap gap-2">
@@ -314,7 +328,11 @@ export default function LearningWorkspace({
               {lesson.sections?.length ? (
                 <section className="space-y-4">
                   <h3 className="text-sm font-semibold">Code Examples & Line Walkthrough</h3>
-                  {lesson.sections.map((section) => (
+                  <label className="block text-sm">Lesson outline
+                    <select className="mt-1 block w-full rounded-lg border p-2 dark:bg-zinc-950" value={Math.min(sectionIndex,lesson.sections.length-1)} onChange={e => setSectionIndex(Number(e.target.value))}>
+                      {lesson.sections.map((s,i) => <option key={i} value={i}>{i+1}. {s.title}</option>)}
+                    </select></label>
+                  {lesson.sections.slice(Math.min(sectionIndex,lesson.sections.length-1), Math.min(sectionIndex,lesson.sections.length-1)+1).map((section) => (
                     <div
                       key={section.title}
                       className="space-y-2.5 rounded-xl border border-zinc-200 p-4 dark:border-zinc-800"
@@ -351,6 +369,8 @@ export default function LearningWorkspace({
                       />
                     </div>
                   ))}
+                  <div className="flex flex-wrap gap-2"><button className="study-secondary" disabled={sectionIndex <= 0} onClick={() => setSectionIndex(Math.min(sectionIndex,lesson.sections.length-1)-1)}>Previous concept</button>
+                    <button className="study-secondary" disabled={sectionIndex >= lesson.sections.length-1} onClick={() => setSectionIndex(sectionIndex+1)}>Next concept</button></div>
                 </section>
               ) : null}
 
@@ -519,7 +539,7 @@ export default function LearningWorkspace({
         <div className="space-y-5 rounded-2xl border border-zinc-200 bg-white p-6 dark:border-zinc-800 dark:bg-zinc-950">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h2 className="text-base font-semibold">Code Lab & Controlled Execution Trace</h2>
+              <h2 className="text-base font-semibold">Code lab</h2>
               <p className="text-xs text-zinc-600 dark:text-zinc-400">
                 Runs a bounded JavaScript subset (variables, loops, arrays, objects, functions, console.log)
                 without arbitrary server code execution.
@@ -593,7 +613,7 @@ export default function LearningWorkspace({
               onSubmit={onSubmitExplanation}
               className="space-y-3 rounded-2xl border border-zinc-200 bg-white p-6 dark:border-zinc-800 dark:bg-zinc-950"
             >
-              <h2 className="text-base font-semibold">Conceptual Understanding Check</h2>
+              <h2 className="text-base font-semibold">Check your understanding</h2>
               <p className="text-sm leading-6">{lesson.checkQuestion}</p>
               <textarea
                 value={answer}
@@ -764,72 +784,6 @@ export default function LearningWorkspace({
         )
       ) : null}
 
-      {/* TAB 6: ASK AI */}
-      {activeTab === "chat" ? (
-        <section className="space-y-4 rounded-2xl border border-zinc-200 bg-white p-6 dark:border-zinc-800 dark:bg-zinc-950">
-          <div>
-            <h2 className="text-base font-semibold">Contextual AI Tutor Chat</h2>
-            <p className="text-xs text-zinc-500 dark:text-zinc-400">
-              Ask follow-up questions about {topic}. Answers cite retrieved sources when supported.
-            </p>
-          </div>
-
-          <div className="flex flex-wrap gap-1.5">
-            {CHAT_SUGGESTIONS.map((prompt) => (
-              <button
-                key={prompt}
-                type="button"
-                onClick={() => onChatInputChange(prompt)}
-                className="rounded-md border border-zinc-200 px-2.5 py-1 text-xs hover:bg-zinc-100 dark:border-zinc-800 dark:hover:bg-zinc-900"
-              >
-                {prompt}
-              </button>
-            ))}
-          </div>
-
-          {chatHistory.length > 0 ? (
-            <ul className="space-y-3 text-sm">
-              {chatHistory.map((msg, idx) => (
-                <li
-                  key={idx}
-                  className={`rounded-xl border p-3.5 ${
-                    msg.role === "student"
-                      ? "border-zinc-200 bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-900"
-                      : "border-zinc-200 dark:border-zinc-800"
-                  }`}
-                >
-                  <p className="text-[11px] font-semibold uppercase text-zinc-500 dark:text-zinc-400">
-                    {msg.role === "student" ? "You" : "AI Tutor"}
-                  </p>
-                  <p className="mt-1 leading-6">{msg.text}</p>
-                  {msg.sourceNote ? (
-                    <p className="mt-1.5 text-[11px] text-zinc-500 dark:text-zinc-400">
-                      {msg.sourceNote}
-                    </p>
-                  ) : null}
-                </li>
-              ))}
-            </ul>
-          ) : null}
-
-          <form onSubmit={onSubmitChat} className="flex gap-2">
-            <input
-              value={chatInput}
-              onChange={(e) => onChatInputChange(e.target.value)}
-              placeholder={`Ask anything about ${topic}...`}
-              className="min-h-10 flex-1 rounded-lg border border-zinc-300 bg-white px-3 text-sm dark:border-zinc-700 dark:bg-zinc-900"
-            />
-            <button
-              type="submit"
-              disabled={loading || Boolean(retryCountdowns.chat) || chatInput.trim().length < 2}
-              className="min-h-10 rounded-lg bg-zinc-900 px-4 text-sm font-medium text-white disabled:opacity-50 dark:bg-zinc-100 dark:text-zinc-900"
-            >
-              {loading && action === "chat" ? "Thinking..." : "Ask"}
-            </button>
-          </form>
-        </section>
-      ) : null}
-
       {/* TAB 7: SOURCES */}
       {activeTab === "sources" ? (
         <div className="space-y-5">
@@ -947,6 +901,69 @@ export default function LearningWorkspace({
         </section>
       ) : null}
       </div>
+      <section className={`min-w-0 space-y-4 rounded-xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-950 ${activeTab === "chat" ? "block" : "hidden 2xl:block"}`}>
+          <div>
+            <h2 className="text-base font-semibold">Ask your tutor</h2>
+            <p className="text-xs text-zinc-500 dark:text-zinc-400">
+              Ask follow-up questions about {topic}. Answers cite retrieved sources when supported.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap gap-1.5">
+            {CHAT_SUGGESTIONS.map((prompt) => (
+              <button
+                key={prompt}
+                type="button"
+                onClick={() => onChatInputChange(prompt)}
+                className="rounded-md border border-zinc-200 px-2.5 py-1 text-xs hover:bg-zinc-100 dark:border-zinc-800 dark:hover:bg-zinc-900"
+              >
+                {prompt}
+              </button>
+            ))}
+          </div>
+
+          {chatHistory.length > 0 ? (
+            <ul className="space-y-3 text-sm">
+              {chatHistory.map((msg, idx) => (
+                <li
+                  key={idx}
+                  className={`rounded-xl border p-3.5 ${
+                    msg.role === "student"
+                      ? "border-zinc-200 bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-900"
+                      : "border-zinc-200 dark:border-zinc-800"
+                  }`}
+                >
+                  <p className="text-[11px] font-semibold uppercase text-zinc-500 dark:text-zinc-400">
+                    {msg.role === "student" ? "You" : "AI Tutor"}
+                  </p>
+                  <p className="mt-1 leading-6">{msg.text}</p>
+                  {msg.sourceNote ? (
+                    <p className="mt-1.5 text-[11px] text-zinc-500 dark:text-zinc-400">
+                      {msg.sourceNote}
+                    </p>
+                  ) : null}
+                </li>
+              ))}
+            </ul>
+          ) : null}
+
+          <form onSubmit={onSubmitChat} className="flex gap-2">
+            <input
+              value={chatInput}
+              onChange={(e) => onChatInputChange(e.target.value)}
+              placeholder={`Ask anything about ${topic}...`}
+              aria-label="Question about the current lesson"
+              className="min-w-0 min-h-10 flex-1 rounded-lg border border-zinc-300 bg-white px-3 text-sm dark:border-zinc-700 dark:bg-zinc-900"
+            />
+            <button
+              type="submit"
+              disabled={loading || Boolean(retryCountdowns.chat) || chatInput.trim().length < 2}
+              className="min-h-10 rounded-lg bg-zinc-900 px-4 text-sm font-medium text-white disabled:opacity-50 dark:bg-zinc-100 dark:text-zinc-900"
+            >
+              {loading && action === "chat" ? "Thinking..." : "Ask"}
+            </button>
+          </form>
+        </section>
       </div>
     </div>
   );

@@ -47,6 +47,7 @@ export default function SkillCatalogCard({ row, onUpdate, onRemove }) {
         ) : null}
       </div>
 
+      <Link className="text-sm underline underline-offset-4" href={"/learn?start=1&topic=" + encodeURIComponent(skill.name)}>Study this skill</Link>
       {studentSkill ? (
         <div className="grid gap-3 border-t border-zinc-200 pt-3 dark:border-zinc-800">
           <FormField id={`rating-${skill.id}`} label="Self-rating">

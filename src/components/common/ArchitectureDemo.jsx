@@ -96,6 +96,7 @@ export default function ArchitectureDemo() {
   }
 
   function resetData() {
+    if (!window.confirm("Delete your profile, skills, sessions and progress from this device?")) return;
     resetAppData();
     setProfileForm(null);
     setActionMessage({ type: "info", text: "Profile and progress reset for this browser session." });

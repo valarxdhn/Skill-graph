@@ -22,7 +22,7 @@ export default function SessionHistory({ sessions, records, onOpen, onDelete, on
       {sessions.length === 0 ? <p>No saved sessions yet.</p> : (
         <>
           <ul className="space-y-3">
-            {sessions.map((session) => {
+            {[...sessions].sort((a,b) => b.updatedAt.localeCompare(a.updatedAt)).map((session) => {
               const checks = records.filter((record) => record.sessionId === session.id);
               const latest = checks.at(-1);
               return (

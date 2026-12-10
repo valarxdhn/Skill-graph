@@ -64,7 +64,7 @@ export default function TutorHome({
             {studentName ? `Welcome back, ${studentName}` : "SkillGraph AI Tutor"}
           </p>
           <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
-            Your next concept starts here.
+            Ready to learn something?
           </h1>
           <p className="text-sm leading-6 text-zinc-600 dark:text-zinc-400">
             Explore subjects, study source-grounded explanations, step through visualizations, and

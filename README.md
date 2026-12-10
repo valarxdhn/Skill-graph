@@ -87,11 +87,13 @@ Open [http://localhost:3000](http://localhost:3000).
 
 Documentation search works without an AI key. Lesson generation and teacher feedback require one server-side provider configuration. Without it, the learning interface reports that generation is unavailable instead of substituting a hardcoded lesson.
 
+The interface uses Lucide React for icons and Motion for React for progress transitions. See [Student workspace and verification](docs/UI_ARCHITECTURE.md) for navigation, search, responsive behavior and production measurements.
+
 ## Using the application
 
 Use the primary navigation to visit:
 
-- **Home** — workflow overview and the retained Phase 2 architecture check.
+- **Home** — start a lesson, resume a saved session or review a weak topic. Device diagnostics are available in Profile.
 - **Profile** — create or edit your name, optional email/education, and target career.
 - **My Skills** — search by skill name or alias, filter the existing catalogue, and add, rate, update, or remove skills.
 - **Careers** — review the three seeded career requirement lists and choose a target.

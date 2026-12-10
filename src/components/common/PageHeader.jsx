@@ -1,4 +1,4 @@
-export default function PageHeader({ eyebrow, title, description, children }) {
+export default function PageHeader({ eyebrow, title, description, actions, children }) {
   return (
     <header className="flex flex-col gap-3">
       {eyebrow ? (
@@ -12,6 +12,7 @@ export default function PageHeader({ eyebrow, title, description, children }) {
           {description}
         </p>
       ) : null}
+      {actions}
       {children}
     </header>
   );
