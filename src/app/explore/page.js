@@ -414,7 +414,7 @@ function ExploreConceptsContent() {
                 ) : null}
               </div>
 
-              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
                 {domainCards.map((domain) => {
                   const Icon = DOMAIN_ICONS[domain.id] || Boxes;
                   const isActive = category === domain.id;
