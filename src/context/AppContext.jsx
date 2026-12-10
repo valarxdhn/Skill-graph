@@ -206,6 +206,17 @@ export function appReducer(state, action) {
         },
       };
     }
+    case "learning/delete-sessions": {
+      const matches = (id) => action.sessionId ? id === action.sessionId : Boolean(id);
+      return {
+        ...state,
+        progress: {
+          ...state.progress,
+          learningSessions: (state.progress.learningSessions || []).filter((session) => !matches(session.id)),
+          learningHistory: (state.progress.learningHistory || []).filter((record) => !matches(record.sessionId)),
+        },
+      };
+    }
     case "learning/toggle-bookmark":
       return {
         ...state,
@@ -479,6 +490,11 @@ export function AppProvider({ children }) {
     [hydrated]
   );
 
+  const deleteLearningSessions = useCallback((sessionId = null) => {
+    requireHydrated(hydrated);
+    dispatch({ type: "learning/delete-sessions", sessionId });
+  }, [hydrated]);
+
   const renameLearningSession = useCallback(
     (sessionId, title) => {
       requireHydrated(hydrated);
@@ -518,6 +534,7 @@ export function AppProvider({ children }) {
       completeRoadmapTask,
       recordLearningAssessment,
       saveLearningSession,
+      deleteLearningSessions,
       toggleSessionBookmark,
       renameLearningSession,
       resetAppData,
@@ -536,6 +553,7 @@ export function AppProvider({ children }) {
       completeRoadmapTask,
       recordLearningAssessment,
       saveLearningSession,
+      deleteLearningSessions,
       toggleSessionBookmark,
       renameLearningSession,
       resetAppData,

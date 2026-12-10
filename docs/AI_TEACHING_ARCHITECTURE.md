@@ -1,5 +1,7 @@
 # AI-Native Teaching Architecture
 
+The [CSE phase report](CSE_PLATFORM_PHASES.md) records the current connector matrix, browser session behavior, and verification. Lesson and quiz generation bypass the AI response cache, and the tutor uses the document cache for source retrieval.
+
 ## Architecture decision
 
 SkillGraph will generate teaching material at request time from retrieved external
@@ -17,13 +19,11 @@ approved shared cache before claiming cross-instance persistence.
 
 1. The browser sends a topic, supported language, and bounded learner context to a Route
    Handler. It never submits an arbitrary source URL.
-2. The retrieval layer searches official MDN Web Docs for JavaScript topics, validates
-   every result URL against the MDN documentation origin/path, retrieves a small number of
-   pages, extracts bounded text, evaluates relevance, and deduplicates by canonical URL and
-   content hash.
+2. The retrieval layer uses MDN search or curated official mappings for Python, Java,
+   and SQL topics. It validates URLs, retrieves bounded text, scores relevance, and
+   deduplicates by canonical URL and content hash.
 3. Each source carries its URL, title, retrieval timestamp, SHA-256 content hash, source
-   reliability classification, freshness, and attribution/license metadata. The first
-   connector is intentionally limited to MDN; no general-purpose scraping is performed.
+   reliability classification, freshness, and attribution/license metadata.
 4. The provider layer receives source excerpts and learner context, returns JSON validated
    against strict Zod schemas, and cannot return executable UI code. Provider credentials
    stay on the server.
@@ -106,7 +106,7 @@ their cache key includes lesson inputs. Caches are optimizations, not durable st
 
 ## Current implementation boundary
 
-The initial vertical slice supports JavaScript learning grounded in MDN Web Docs. It
-establishes the retrieval, generation, feedback, persistence, visualization, and error
-contracts. It does not claim coverage of every CSE topic, actual code execution, durable
-shared caching, or production-wide rate limiting.
+The workspace supports JavaScript and selected Python, Java, and PostgreSQL topics.
+The controlled interpreter handles a bounded JavaScript subset. Curriculum breadth,
+live provider verification, durable shared caching, and deployment-wide limits are
+tracked in the [phase report](CSE_PLATFORM_PHASES.md).

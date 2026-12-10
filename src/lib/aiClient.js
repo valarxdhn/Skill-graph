@@ -347,6 +347,7 @@ export async function generateJSON({
   prompt,
   schema,
   cacheKey,
+  cacheResponse = true,
   task = "general",
   timeoutMs = 30000,
 }) {
@@ -370,13 +371,13 @@ export async function generateJSON({
 
   const cacheInput = cacheKey || `${task}:${system}:${prompt}`;
   const key = cacheKeyFor(`${provider}:${model}`, cacheInput);
-  const cached = responseCache.get(key);
+  const cached = cacheResponse ? responseCache.get(key) : null;
   if (cached && Date.now() - cached.cachedAt < CACHE_TTL_MS) {
     return { data: cached.data, usedFallback: false, cached: true, provider, model };
   }
   if (cached) responseCache.delete(key);
 
-  if (inFlightRequests.has(key)) {
+  if (cacheResponse && inFlightRequests.has(key)) {
     return inFlightRequests.get(key);
   }
 
@@ -394,7 +395,7 @@ export async function generateJSON({
     });
 
     if (primary.ok) {
-      rememberResponse(key, primary.data);
+      if (cacheResponse) rememberResponse(key, primary.data);
       return {
         data: primary.data,
         usedFallback: false,
@@ -421,7 +422,7 @@ export async function generateJSON({
         maxTokens,
       });
       if (secondary.ok) {
-        rememberResponse(key, secondary.data);
+        if (cacheResponse) rememberResponse(key, secondary.data);
         return {
           data: secondary.data,
           usedFallback: false,
@@ -450,6 +451,7 @@ export async function generateJSON({
     };
   })();
 
+  if (!cacheResponse) return pending;
   inFlightRequests.set(key, pending);
   try {
     return await pending;

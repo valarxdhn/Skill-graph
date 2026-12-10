@@ -1,5 +1,7 @@
 # SkillGraph — Build Progress
 
+The CSE platform brief has its own [phase-by-phase implementation and verification report](CSE_PLATFORM_PHASES.md).
+
 ## Current status (updated after dynamic teaching implementation)
 
 The original numbered phases and prior phase reports below are historical records; they do

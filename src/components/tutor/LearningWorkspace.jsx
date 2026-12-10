@@ -24,6 +24,20 @@ const TABS = [
   { id: "progress", label: "Progress" },
 ];
 
+const REQUESTS = {
+  lesson: { pending: "Finding official sources and preparing your lesson…", retry: "Retry lesson" },
+  sources: { pending: "Searching official references…", retry: "Retry source search" },
+  feedback: { pending: "Reviewing your explanation…", retry: "Retry feedback" },
+  "quiz-gen": { pending: "Preparing your quiz…", retry: "Retry quiz generation" },
+  "quiz-score": { pending: "Checking your quiz answers…", retry: "Retry quiz submission" },
+  chat: { pending: "Preparing an answer to your question…", retry: "Retry question" },
+  trace: { pending: "Preparing the code trace…", retry: "Retry trace" },
+};
+
+const CONFIGURATION_ERRORS = new Set([
+  "AI_NOT_CONFIGURED", "AI_MODEL_NOT_CONFIGURED", "invalid-provider", "AI_AUTH_FAILED",
+]);
+
 const LEVELS = ["beginner", "intermediate", "advanced"];
 
 const ADAPT_ACTIONS = [
@@ -44,6 +58,9 @@ const CHAT_SUGGESTIONS = [
 export default function LearningWorkspace({
   subject,
   topic,
+  language,
+  objective,
+  onViewHistory,
   learnerLevel,
   onChangeLevel,
   lesson,
@@ -54,7 +71,7 @@ export default function LearningWorkspace({
   loading,
   action,
   error,
-  retryCountdown,
+  retryCountdowns,
   notice,
   onBackToSubject,
   onGenerateLesson,
@@ -82,6 +99,8 @@ export default function LearningWorkspace({
   const [activeTab, setActiveTab] = useState("learn");
   const [selectedAlgoPreset, setSelectedAlgoPreset] = useState(null);
 
+  const retryCountdown = retryCountdowns[error?.request] || 0;
+  const needsConfiguration = CONFIGURATION_ERRORS.has(error?.code);
   const conceptViz = getConceptVisualisation(topic);
   const visualPresets = getTopicVisualPresets(topic);
   const activeAlgoPreset =
@@ -92,13 +111,14 @@ export default function LearningWorkspace({
   const codePresets = getTopicCodePresets(topic);
 
   return (
-    <div className="space-y-6">
+    <div className="min-w-0 space-y-4 sm:space-y-6">
       {/* Workspace Header */}
       <header className="space-y-4 rounded-2xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-950 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <button
             type="button"
             onClick={onBackToSubject}
+            disabled={loading}
             className="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"
           >
             <ChevronLeftIcon className="h-4 w-4" />
@@ -106,6 +126,7 @@ export default function LearningWorkspace({
           </button>
 
           <div className="flex flex-wrap items-center gap-2">
+            <button type="button" onClick={onViewHistory} disabled={loading} className="min-h-10 px-2 text-sm underline underline-offset-4">Learning history</button>
             {modelTopic ? (
               <span className="rounded-full border border-zinc-200 px-2.5 py-1 text-xs font-medium dark:border-zinc-800">
                 {modelTopic.masteryState}
@@ -124,15 +145,16 @@ export default function LearningWorkspace({
         </div>
 
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-          <div>
-            <p className="text-xs font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
-              {subject.subject} · Active Topic
-            </p>
-            <h1 className="mt-1 text-2xl font-semibold tracking-tight">{topic}</h1>
+          <div className="min-w-0">
+            <h1 className="break-words text-2xl font-semibold tracking-tight sm:text-3xl">{topic}</h1>
+            {objective && <p className="mt-2 text-sm text-zinc-600 dark:text-zinc-300">{objective}</p>}
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            <label htmlFor="tutor-level" className="text-sm font-medium">Difficulty</label>
             <select
+              id="tutor-level"
+              disabled={loading}
               value={learnerLevel}
               onChange={(e) => onChangeLevel(e.target.value)}
               aria-label="Difficulty level"
@@ -144,27 +166,26 @@ export default function LearningWorkspace({
                 </option>
               ))}
             </select>
-            <button
-              type="button"
-              disabled={loading || retryCountdown > 0}
-              onClick={() => onGenerateLesson()}
-              className="min-h-9 rounded-lg bg-zinc-900 px-4 py-1.5 text-xs font-medium text-white hover:bg-zinc-800 disabled:opacity-50 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-200"
-            >
-              {loading && action === "lesson"
-                ? "Generating lesson..."
-                : lesson
-                  ? "Regenerate Lesson"
-                  : "Generate Lesson"}
-            </button>
+            {lesson && activeTab === "learn" && (
+              <button
+                type="button"
+                disabled={loading || Boolean(retryCountdowns.lesson)}
+                onClick={() => onGenerateLesson()}
+                className="min-h-9 rounded-lg bg-zinc-900 px-4 py-1.5 text-xs font-medium text-white hover:bg-zinc-800 disabled:opacity-50 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-200"
+              >
+                {loading && action === "lesson" ? "Generating lesson…" : "Regenerate lesson"}
+              </button>
+            )}
           </div>
         </div>
+      </header>
 
-        {/* Horizontal Learning Mode Tabs */}
+      <div className="grid items-start gap-4 lg:grid-cols-[11rem_minmax(0,1fr)] lg:gap-6">
         <nav
           aria-label="Learning workspace modes"
-          className="flex gap-1 overflow-x-auto border-t border-zinc-200 pt-3 dark:border-zinc-800"
+          className="grid grid-cols-2 gap-1 rounded-xl border border-zinc-200 bg-white p-2 sm:grid-cols-4 lg:grid-cols-1 dark:border-zinc-800 dark:bg-zinc-950"
         >
-          {TABS.map((tab) => {
+          {TABS.filter(({ id }) => id !== "trace" || language === "javascript").map((tab) => {
             const active = activeTab === tab.id;
             return (
               <button
@@ -172,7 +193,7 @@ export default function LearningWorkspace({
                 type="button"
                 onClick={() => setActiveTab(tab.id)}
                 aria-current={active ? "page" : undefined}
-                className={`shrink-0 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
+                className={`min-h-11 rounded-lg px-3 py-2 text-left text-sm font-medium transition-colors ${
                   active
                     ? "bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900"
                     : "text-zinc-600 hover:bg-zinc-100 dark:text-zinc-400 dark:hover:bg-zinc-900"
@@ -183,28 +204,40 @@ export default function LearningWorkspace({
             );
           })}
         </nav>
-      </header>
-
-      {/* Status & Error Banners */}
-      {error ? (
-        <StatusMessage variant="error">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <span>
-              {error}
-              {retryCountdown > 0 ? ` (Retry available in ${retryCountdown}s)` : ""}
-            </span>
-            <button
-              type="button"
-              disabled={loading || retryCountdown > 0}
-              onClick={() => onGenerateLesson()}
-              className="shrink-0 rounded border border-current px-2.5 py-1 text-xs font-medium disabled:opacity-50"
-            >
-              {retryCountdown > 0 ? `Wait ${retryCountdown}s` : "Retry"}
-            </button>
-          </div>
-        </StatusMessage>
-      ) : null}
-      {notice ? <StatusMessage variant="info">{notice}</StatusMessage> : null}
+      <div className="min-w-0 space-y-4 sm:space-y-6">
+        <div role="status" aria-atomic="true">
+          {loading && (
+            <div className="flex items-center gap-3 rounded-xl border border-indigo-200 bg-indigo-50 p-4 text-sm text-indigo-950 dark:border-indigo-800 dark:bg-indigo-950 dark:text-indigo-100">
+              <span aria-hidden="true" className="size-4 shrink-0 rounded-full border-2 border-current border-r-transparent motion-safe:animate-spin" />
+              {REQUESTS[action]?.pending}
+            </div>
+          )}
+        </div>
+        {error && (
+          <section className="space-y-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-950 dark:border-red-900 dark:bg-red-950 dark:text-red-100">
+            <div role="alert">
+              <p className="font-semibold">{needsConfiguration ? "AI Tutor isn’t configured" : "Couldn’t complete this request"}</p>
+              <p className="mt-1">{needsConfiguration
+                ? "An administrator needs to configure a working AI provider. You can still use the visualisations and source references."
+                : error.message}</p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <button type="button" disabled={loading || retryCountdown > 0} onClick={error.retry}
+                className="min-h-11 rounded-lg border border-current px-3 font-medium disabled:opacity-50">
+                {retryCountdown > 0 ? `Retry in ${retryCountdown}s` : REQUESTS[error.request]?.retry}
+              </button>
+              {error.request !== "sources" && (
+                <button type="button" onClick={() => setActiveTab("sources")} className="min-h-11 rounded-lg px-3 font-medium underline underline-offset-4">
+                  Browse sources
+                </button>
+              )}
+              <button type="button" onClick={() => setActiveTab("visualise")} className="min-h-11 rounded-lg px-3 font-medium underline underline-offset-4">
+                Open visualisations
+              </button>
+            </div>
+          </section>
+        )}
+        {notice ? <StatusMessage variant="info">{notice}</StatusMessage> : null}
 
       {/* TAB 1: LEARN */}
       {activeTab === "learn" ? (
@@ -218,7 +251,7 @@ export default function LearningWorkspace({
                 <button
                   key={item.mode}
                   type="button"
-                  disabled={loading || retryCountdown > 0}
+                  disabled={loading || Boolean(retryCountdowns.lesson)}
                   onClick={() => onGenerateLesson(item.mode)}
                   className="rounded-md border border-zinc-200 px-2.5 py-1 text-xs font-medium hover:bg-zinc-100 disabled:opacity-50 dark:border-zinc-800 dark:hover:bg-zinc-900"
                 >
@@ -383,28 +416,27 @@ export default function LearningWorkspace({
               </div>
             </article>
           </div>
-        ) : (
-          <div className="rounded-2xl border border-zinc-200 bg-white p-8 text-center dark:border-zinc-800 dark:bg-zinc-950">
+        ) : action === "lesson" || error?.request === "lesson" ? null : (
+          <div className="rounded-2xl border border-zinc-200 bg-white p-5 sm:p-8 dark:border-zinc-800 dark:bg-zinc-950">
             <h2 className="text-lg font-semibold">Ready to learn {topic}?</h2>
-            <p className="mx-auto mt-2 max-w-lg text-sm text-zinc-600 dark:text-zinc-400">
-              Click <strong>Generate Lesson</strong> above to retrieve official MDN documentation and
-              create a personalized explanation, analogy, and visualization.
+            <p className="mt-2 max-w-lg text-sm text-zinc-600 dark:text-zinc-400">
+              {subject.liveRetrieval ? "Generate a lesson grounded in official documentation, with examples and a question to check your understanding." : "Tutor lessons are not yet available for this subject. You can explore the visualisations and references."}
             </p>
-            <div className="mt-5 flex flex-wrap justify-center gap-3">
-              <button
+            <div className="mt-5 flex flex-wrap gap-3">
+              {subject.liveRetrieval && <button
                 type="button"
-                disabled={loading || retryCountdown > 0}
+                disabled={loading || Boolean(retryCountdowns.lesson)}
                 onClick={() => onGenerateLesson()}
                 className="min-h-10 rounded-lg bg-zinc-900 px-5 py-2 text-sm font-medium text-white disabled:opacity-50 dark:bg-zinc-100 dark:text-zinc-900"
               >
                 {loading && action === "lesson" ? "Generating lesson..." : "Generate Lesson"}
-              </button>
+              </button>}
               <button
                 type="button"
                 onClick={() => setActiveTab("visualise")}
                 className="min-h-10 rounded-lg border border-zinc-300 px-4 py-2 text-sm font-medium dark:border-zinc-700"
               >
-                Explore Algorithm Visualiser
+                Explore visualisations
               </button>
             </div>
           </div>
@@ -518,7 +550,7 @@ export default function LearningWorkspace({
           <div className="flex gap-2">
             <button
               type="button"
-              disabled={loading}
+              disabled={loading || Boolean(retryCountdowns.trace)}
               onClick={onRunTrace}
               className="min-h-10 rounded-lg bg-zinc-900 px-4 py-2 text-sm font-medium text-white disabled:opacity-50 dark:bg-zinc-100 dark:text-zinc-900"
             >
@@ -548,9 +580,10 @@ export default function LearningWorkspace({
                     className="rounded-lg border border-zinc-200 p-4 dark:border-zinc-800"
                   >
                     <p>{ex.prompt}</p>
-                    <p className="mt-1.5 text-xs text-zinc-500 dark:text-zinc-400">
-                      Hint: {ex.hint}
-                    </p>
+                    <details className="mt-2 text-sm text-zinc-600 dark:text-zinc-300">
+                      <summary className="cursor-pointer">Show hint</summary>
+                      <p className="mt-1">{ex.hint}</p>
+                    </details>
                   </li>
                 ))}
               </ul>
@@ -573,7 +606,7 @@ export default function LearningWorkspace({
               />
               <button
                 type="submit"
-                disabled={loading || answer.trim().length < 3}
+                disabled={loading || Boolean(retryCountdowns.feedback) || answer.trim().length < 3}
                 className="min-h-10 rounded-lg bg-zinc-900 px-4 py-2 text-sm font-medium text-white disabled:opacity-50 dark:bg-zinc-100 dark:text-zinc-900"
               >
                 {loading && action === "feedback" ? "Evaluating..." : "Submit Explanation"}
@@ -590,10 +623,19 @@ export default function LearningWorkspace({
                   </span>
                 </div>
                 <p className="text-sm leading-6">{feedback.feedback}</p>
+                {feedback.misconceptions?.length > 0 && (
+                  <ul aria-label="Misconceptions to review" className="list-disc space-y-1 pl-5 text-sm">
+                    {feedback.misconceptions.map((item, index) => <li key={index}>{item}</li>)}
+                  </ul>
+                )}
                 {feedback.masteryStatus !== "demonstrated" ? (
                   <div className="rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950">
                     <p className="font-semibold">Alternative explanation</p>
                     <p className="mt-1">{feedback.alternativeExplanation}</p>
+                    <button type="button" disabled={loading || Boolean(retryCountdowns.lesson)} onClick={() => {
+                      setActiveTab("learn");
+                      onGenerateLesson("revision");
+                    }} className="mt-2 min-h-10 font-medium underline">Review this topic with a new explanation</button>
                   </div>
                 ) : null}
               </section>
@@ -620,7 +662,7 @@ export default function LearningWorkspace({
               </div>
               <button
                 type="button"
-                disabled={loading || retryCountdown > 0}
+                disabled={loading || Boolean(retryCountdowns["quiz-gen"])}
                 onClick={onGenerateQuiz}
                 className="min-h-9 rounded-lg bg-zinc-900 px-3.5 py-1.5 text-xs font-medium text-white disabled:opacity-50 dark:bg-zinc-100 dark:text-zinc-900"
               >
@@ -677,7 +719,7 @@ export default function LearningWorkspace({
                 ))}
                 <button
                   type="submit"
-                  disabled={loading}
+                  disabled={loading || Boolean(retryCountdowns["quiz-score"])}
                   className="min-h-10 rounded-lg bg-zinc-900 px-4 py-2 text-sm font-medium text-white disabled:opacity-50 dark:bg-zinc-100 dark:text-zinc-900"
                 >
                   {loading && action === "quiz-score" ? "Evaluating..." : "Submit Quiz"}
@@ -779,7 +821,7 @@ export default function LearningWorkspace({
             />
             <button
               type="submit"
-              disabled={loading || chatInput.trim().length < 2}
+              disabled={loading || Boolean(retryCountdowns.chat) || chatInput.trim().length < 2}
               className="min-h-10 rounded-lg bg-zinc-900 px-4 text-sm font-medium text-white disabled:opacity-50 dark:bg-zinc-100 dark:text-zinc-900"
             >
               {loading && action === "chat" ? "Thinking..." : "Ask"}
@@ -796,11 +838,11 @@ export default function LearningWorkspace({
               <h2 className="text-base font-semibold">Retrieved Official Sources</h2>
               <button
                 type="button"
-                disabled={loading}
+                disabled={loading || Boolean(retryCountdowns.sources)}
                 onClick={onSearchSources}
                 className="rounded-lg border border-zinc-300 px-3 py-1.5 text-xs font-medium hover:bg-zinc-100 disabled:opacity-50 dark:border-zinc-700 dark:hover:bg-zinc-900"
               >
-                {loading && action === "sources" ? "Searching MDN..." : "Refresh MDN Sources"}
+                {loading && action === "sources" ? "Searching sources…" : "Refresh sources"}
               </button>
             </div>
             {sources.length > 0 ? (
@@ -830,7 +872,7 @@ export default function LearningWorkspace({
             ) : (
               <EmptyState
                 title="No live sources retrieved yet"
-                description="Click Refresh MDN Sources or generate a lesson to load attributed documentation."
+                description="Refresh sources or generate a lesson to load attributed documentation."
               />
             )}
           </section>
@@ -904,6 +946,8 @@ export default function LearningWorkspace({
           )}
         </section>
       ) : null}
+      </div>
+      </div>
     </div>
   );
 }

@@ -2,12 +2,12 @@
 
 ## Application Shell & Layout
 
-All routes share `AppShell` ([src/components/layout/AppShell.jsx](file:///src/components/layout/AppShell.jsx)), which preserves the existing zinc/white/dark color palette (`globals.css`) without modifying color tokens.
+All routes share `src/components/layout/AppShell.jsx`, which preserves the existing zinc/white/dark color palette (`src/app/globals.css`).
 
 - **Landing Page (`/`):** Renders a compact top header, hero with workspace preview, 5-stage learning cycle, 6 core capability cards, 4-step workflow, transparency notice, architecture check, and footer.
 - **Application Routes (`/dashboard`, `/learn`, `/explore`, `/skills`, `/assessment/[skill]`, `/analysis`, `/roadmap`, `/careers`, `/analytics`, `/profile`):**
-  - **Left Sidebar** ([Sidebar.jsx](file:///c:/Users/valar/OneDrive/Desktop/projects/skillgraph/src/components/layout/Sidebar.jsx)): Collapsible on desktop (`w-64` / `w-16`) and slide-over drawer on mobile, organized into `Learning`, `Skills`, `Career`, and `Personal` sections with active-route highlighting.
-  - **Topbar** ([Topbar.jsx](file:///c:/Users/valar/OneDrive/Desktop/projects/skillgraph/src/components/layout/Topbar.jsx)): Displays current page title, mobile menu toggle, concept search bar routing to `/explore?q=...`, and learner profile dropdown.
+  - **Left Sidebar** (`src/components/layout/Sidebar.jsx`): Collapsible on desktop (`w-64` / `w-16`) and slide-over drawer on mobile, organized into `Learning`, `Skills`, `Career`, and `Personal` sections with active-route highlighting.
+  - **Topbar** (`src/components/layout/Topbar.jsx`): Displays the current page title, mobile menu toggle, concept search routing to `/explore?q=...`, and learner profile dropdown. On small screens, search expands into a full-width row; desktop keeps the inline search field.
 
 ## Pages & Data Sources
 

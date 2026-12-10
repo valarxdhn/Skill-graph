@@ -7,6 +7,8 @@ import skills from "../../data/skills.json" with { type: "json" };
 import LoadingState from "../../components/common/LoadingState.jsx";
 import LearningWorkspace from "../../components/tutor/LearningWorkspace.jsx";
 import SubjectExplorer from "../../components/tutor/SubjectExplorer.jsx";
+import SessionHistory from "../../components/tutor/SessionHistory.jsx";
+import SessionSetup from "../../components/tutor/SessionSetup.jsx";
 import TutorHome from "../../components/tutor/TutorHome.jsx";
 import useApp from "../../hooks/useApp.js";
 import { getSubjectEntry } from "../../lib/knowledge/subjectCatalog.js";
@@ -23,10 +25,15 @@ import {
   submitTeachingAnswer,
 } from "../../services/api.js";
 
-function LearnTutorContent() {
+function LearnRoute() {
   const searchParams = useSearchParams();
+  return <LearnTutorContent key={searchParams.toString()} searchParams={searchParams} />;
+}
+
+function LearnTutorContent({ searchParams }) {
   const initialTopic = searchParams.get("topic") || "";
   const initialSubject = searchParams.get("subject") || "";
+  const startInSetup = searchParams.get("start") === "1";
 
   const {
     profile,
@@ -35,13 +42,16 @@ function LearnTutorContent() {
     hydrated,
     recordLearningAssessment,
     saveLearningSession,
+    deleteLearningSessions,
     toggleSessionBookmark,
   } = useApp();
 
   const [view, setView] = useState(
-    initialTopic ? "workspace" : initialSubject ? "subject" : "home"
+    startInSetup ? "setup" : initialTopic ? "workspace" : initialSubject ? "subject" : "home"
   );
   const [subjectId, setSubjectId] = useState(initialSubject || "web-development");
+  const [language, setLanguage] = useState(getSubjectEntry(initialSubject).defaultLanguage);
+  const [objective, setObjective] = useState(undefined);
   const [topic, setTopic] = useState(initialTopic);
   const [learnerLevel, setLearnerLevel] = useState("beginner");
   const [activeSessionId, setActiveSessionId] = useState(null);
@@ -53,7 +63,7 @@ function LearnTutorContent() {
   const [feedback, setFeedback] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
-  const [retryCountdown, setRetryCountdown] = useState(0);
+  const [retryCountdowns, setRetryCountdowns] = useState({});
   const [notice, setNotice] = useState(null);
   const [action, setAction] = useState("");
   const inFlightRef = useRef(false);
@@ -70,13 +80,19 @@ function LearnTutorContent() {
   const [chatInput, setChatInput] = useState("");
   const [chatHistory, setChatHistory] = useState([]);
 
+  const hasCooldown = Object.keys(retryCountdowns).length > 0;
   useEffect(() => {
-    if (retryCountdown <= 0) return;
+    if (!hasCooldown) return;
     const timer = setInterval(() => {
-      setRetryCountdown((prev) => (prev > 1 ? prev - 1 : 0));
+      setRetryCountdowns((previous) =>
+        Object.fromEntries(
+          Object.entries(previous).filter(([, seconds]) => seconds > 1)
+            .map(([request, seconds]) => [request, seconds - 1])
+        )
+      );
     }, 1000);
     return () => clearInterval(timer);
-  }, [retryCountdown]);
+  }, [hasCooldown]);
 
   const subjectEntry = getSubjectEntry(subjectId);
   const sessions = useMemo(
@@ -87,9 +103,9 @@ function LearnTutorContent() {
   const history = useMemo(
     () =>
       (progress?.learningHistory || [])
-        .filter((record) => record.topic.toLocaleLowerCase() === topic.trim().toLocaleLowerCase())
+        .filter((record) => record.language === language && record.topic.toLocaleLowerCase() === topic.trim().toLocaleLowerCase())
         .slice(-5),
-    [progress?.learningHistory, topic]
+    [progress?.learningHistory, language, topic]
   );
 
   const career = careers.find((item) => item.id === profile?.targetCareerId) || null;
@@ -117,44 +133,87 @@ function LearnTutorContent() {
     );
   }
 
-  function handleRequestError(err) {
-    setError(err?.message || "The request could not be completed.");
+  function startRequest(request) {
+    if (inFlightRef.current || retryCountdowns[request]) return false;
+    inFlightRef.current = true;
+    setAction(request);
+    setLoading(true);
+    setError(null);
+    setNotice(null);
+    return true;
+  }
+
+  function handleRequestError(err, request, retry) {
+    setError({
+      message: err?.message || "The request could not be completed.",
+      code: err?.code,
+      request,
+      retry,
+    });
     if (Number.isFinite(err?.retryAfterSeconds) && err.retryAfterSeconds > 0) {
-      setRetryCountdown(Math.ceil(err.retryAfterSeconds));
+      setRetryCountdowns((previous) => ({
+        ...previous,
+        [request]: Math.ceil(err.retryAfterSeconds),
+      }));
     }
   }
 
-  function handleOpenTopic({ topic: nextTopic, subjectId: nextSubId, level, session }) {
-    if (nextSubId) setSubjectId(nextSubId);
+  function handleOpenTopic({ topic: nextTopic, subjectId: nextSubId, level, language, objective, session }) {
+    if (inFlightRef.current) return;
+    const nextSubject = getSubjectEntry(nextSubId || subjectId);
+    const nextLevel = session?.level || level || "beginner";
+    const nextLanguage = session?.language || language || nextSubject.defaultLanguage;
+    const now = new Date().toISOString();
+    const nextSession = session ? { ...session, updatedAt: now } : {
+      id: crypto.randomUUID(),
+      subject: nextSubject.id,
+      topic: nextTopic,
+      title: nextTopic,
+      language: nextLanguage,
+      level: nextLevel,
+      objective,
+      createdAt: now,
+      updatedAt: now,
+    };
+
+    saveLearningSession(nextSession);
+    setSubjectId(nextSubject.id);
     setTopic(nextTopic);
-    if (level) setLearnerLevel(level);
-    setActiveSessionId(session?.id || null);
+    setLearnerLevel(nextLevel);
+    setLanguage(nextLanguage);
+    setObjective(nextSession.objective);
+    setActiveSessionId(nextSession.id);
     setUsedAnalogies(session?.usedAnalogies || []);
-    setLesson(null);
+    setLesson(session?.lesson || null);
     setLessonMeta(null);
     setFeedback(null);
     setQuiz(null);
     setQuizAnswers({});
     setQuizResult(null);
-    setChatHistory([]);
+    setChatHistory(session?.conversation || []);
+    setChatInput("");
+    setAnswer("");
+    setSources(session?.references || []);
     setTraceCode(getTopicCodePresets(nextTopic).defaultCode);
     setTraceVisualization(null);
     setError(null);
     setNotice(null);
     setView("workspace");
+    if (!session && nextSubject.liveRetrieval) handleGenerateLesson(null, nextSession);
   }
 
-  async function handleGenerateLesson(overrideMode = null) {
-    const cleanTopic = topic.trim();
-    if (cleanTopic.length < 3 || inFlightRef.current) return;
-    inFlightRef.current = true;
+  async function handleGenerateLesson(overrideMode = null, setup = null) {
+    const cleanTopic = (setup?.topic || topic).trim();
+    const requestSubject = setup ? getSubjectEntry(setup.subject) : subjectEntry;
+    const requestLanguage = setup?.language || language;
+    const previousAnalogies = setup ? [] : usedAnalogies;
+    const requestHistory = setup
+      ? (progress.learningHistory || []).filter((record) =>
+          record.language === requestLanguage && record.topic.toLowerCase() === cleanTopic.toLowerCase()
+        ).slice(-5)
+      : history;
+    if (cleanTopic.length < 3 || !startRequest("lesson")) return;
     const chosenMode = overrideMode || "beginner";
-    setAction("lesson");
-    setLoading(true);
-    setError(null);
-    setRetryCountdown(0);
-    setFeedback(null);
-    setAnswer("");
 
     try {
       const knownConcepts = studentSkills
@@ -165,16 +224,19 @@ function LearnTutorContent() {
 
       const result = await generateTeachingLesson({
         topic: cleanTopic,
-        subject: subjectEntry.subject,
+        subject: requestSubject.subject,
+        objective: setup ? setup.objective : objective,
         mode: chosenMode,
-        avoidAnalogies: usedAnalogies.slice(-4),
-        language: "javascript",
-        learnerLevel,
+        avoidAnalogies: previousAnalogies.slice(-4),
+        language: requestLanguage,
+        learnerLevel: setup?.level || learnerLevel,
         knownConcepts,
-        history,
+        history: requestHistory,
       });
 
       setLesson(result.lesson);
+      setFeedback(null);
+      setAnswer("");
       setQuiz(null);
       setQuizAnswers({});
       setQuizResult(null);
@@ -186,30 +248,34 @@ function LearnTutorContent() {
       });
       setSources(result.sources);
       setLearnerLevel(result.teachingLevel);
-      const nextAnalogies = [...usedAnalogies, result.lesson.analogy.slice(0, 100)].slice(-6);
+      const nextAnalogies = [...previousAnalogies, result.lesson.analogy.slice(0, 100)].slice(-6);
       setUsedAnalogies(nextAnalogies);
 
       const now = new Date().toISOString();
-      const sid = activeSessionId || `session-${Date.now()}`;
+      const sid = setup?.id || activeSessionId || crypto.randomUUID();
       setActiveSessionId(sid);
       saveLearningSession({
+        ...(setup || activeSession),
         id: sid,
-        subject: subjectEntry.id,
+        subject: requestSubject.id,
+        language: requestLanguage,
+        objective: setup ? setup.objective : objective,
+        lesson: result.lesson,
+        references: result.sources.slice(0, 4).map(({ excerpt: _excerpt, ...reference }) => reference),
         topic: cleanTopic,
         title: result.lesson.title || cleanTopic,
         level: result.teachingLevel,
-        bookmarked: activeSession?.bookmarked || false,
+        bookmarked: (setup || activeSession)?.bookmarked || false,
         usedAnalogies: nextAnalogies.slice(-5),
         savedExplanations: [result.lesson.explanation.slice(0, 500)],
-        createdAt: activeSession?.createdAt || now,
+        createdAt: (setup || activeSession)?.createdAt || now,
         updatedAt: now,
       });
 
-      setNotice(`Lesson generated from retrieved MDN sources at ${result.teachingLevel} depth.`);
+      setNotice(`Lesson generated from retrieved sources at ${result.teachingLevel} depth.`);
       if (result.retrievalWarning) setNotice(`${result.retrievalWarning} A stale source cache was used.`);
     } catch (err) {
-      setLesson(null);
-      handleRequestError(err);
+      handleRequestError(err, "lesson", () => handleGenerateLesson(overrideMode, setup));
     } finally {
       inFlightRef.current = false;
       setLoading(false);
@@ -218,17 +284,13 @@ function LearnTutorContent() {
   }
 
   async function handleSearchSources() {
-    if (!topic.trim() || inFlightRef.current) return;
-    inFlightRef.current = true;
-    setAction("sources");
-    setLoading(true);
-    setError(null);
+    if (!topic.trim() || !startRequest("sources")) return;
     try {
-      const result = await searchLearningSources(topic.trim());
+      const result = await searchLearningSources(topic.trim(), language);
       setSources(result.sources);
-      setNotice(`Official MDN sources retrieved (${result.cache}).`);
+      setNotice(`Official sources retrieved (${result.cache}).`);
     } catch (err) {
-      handleRequestError(err);
+      handleRequestError(err, "sources", handleSearchSources);
     } finally {
       inFlightRef.current = false;
       setLoading(false);
@@ -237,16 +299,12 @@ function LearnTutorContent() {
   }
 
   async function handleSubmitExplanation(event) {
-    event.preventDefault();
-    if (!lesson || !answer.trim() || inFlightRef.current) return;
-    inFlightRef.current = true;
-    setAction("feedback");
-    setLoading(true);
-    setError(null);
+    event?.preventDefault();
+    if (!lesson || !answer.trim() || !startRequest("feedback")) return;
     try {
       const result = await submitTeachingAnswer({
         topic: topic.trim(),
-        language: "javascript",
+        language,
         learnerLevel,
         answer: answer.trim(),
         question: lesson.checkQuestion,
@@ -256,15 +314,16 @@ function LearnTutorContent() {
       setSources(result.sources);
       setFeedback(result);
       recordLearningAssessment({
+        sessionId: activeSessionId || undefined,
         topic: topic.trim(),
-        language: "javascript",
+        language,
         level: learnerLevel,
         masteryScore: result.masteryScore,
         misconceptions: result.misconceptions,
         at: new Date().toISOString(),
       });
     } catch (err) {
-      handleRequestError(err);
+      handleRequestError(err, "feedback", handleSubmitExplanation);
     } finally {
       inFlightRef.current = false;
       setLoading(false);
@@ -273,23 +332,19 @@ function LearnTutorContent() {
   }
 
   async function handleGenerateQuiz() {
-    if (!lesson || inFlightRef.current) return;
-    inFlightRef.current = true;
-    setAction("quiz-gen");
-    setLoading(true);
-    setError(null);
-    setQuizResult(null);
+    if (!lesson || !startRequest("quiz-gen")) return;
     try {
       const generated = await generateDynamicQuiz({
         topic: topic.trim(),
-        language: "javascript",
+        language,
         difficulty: learnerLevel,
         lesson,
       });
       setQuiz(generated);
       setQuizAnswers({});
+      setQuizResult(null);
     } catch (err) {
-      handleRequestError(err);
+      handleRequestError(err, "quiz-gen", handleGenerateQuiz);
     } finally {
       inFlightRef.current = false;
       setLoading(false);
@@ -298,12 +353,8 @@ function LearnTutorContent() {
   }
 
   async function handleSubmitQuiz(event) {
-    event.preventDefault();
-    if (!quiz || inFlightRef.current) return;
-    inFlightRef.current = true;
-    setAction("quiz-score");
-    setLoading(true);
-    setError(null);
+    event?.preventDefault();
+    if (!quiz || !startRequest("quiz-score")) return;
     try {
       const answers = quiz.questions.map((q) => ({
         questionId: q.id,
@@ -318,15 +369,16 @@ function LearnTutorContent() {
       });
       setQuizResult(scored);
       recordLearningAssessment({
+        sessionId: activeSessionId || undefined,
         topic: topic.trim(),
-        language: "javascript",
+        language,
         level: learnerLevel,
         masteryScore: scored.scorePercent,
         misconceptions: scored.misconceptions || [],
         at: new Date().toISOString(),
       });
     } catch (err) {
-      handleRequestError(err);
+      handleRequestError(err, "quiz-score", handleSubmitQuiz);
     } finally {
       inFlightRef.current = false;
       setLoading(false);
@@ -335,26 +387,22 @@ function LearnTutorContent() {
   }
 
   async function handleSubmitChat(event) {
-    event.preventDefault();
-    if (!chatInput.trim() || !topic.trim() || inFlightRef.current) return;
-    inFlightRef.current = true;
+    event?.preventDefault();
+    if (!chatInput.trim() || !topic.trim() || !startRequest("chat")) return;
     const questionText = chatInput.trim();
-    setChatInput("");
-    setAction("chat");
-    setLoading(true);
-    setError(null);
     try {
       const response = await askLessonFollowUp({
         topic: topic.trim(),
         subject: subjectEntry.subject,
+        language,
         question: questionText,
         lessonTitle: lesson?.title,
         lessonExplanation: lesson?.explanation,
-        sources: sources.map((s) => ({ title: s.title, url: s.url, excerpt: s.excerpt })),
-        conversation: chatHistory.map((m) => ({ role: m.role, text: m.text })).slice(-6),
+        conversation: chatHistory.map((m) => ({ role: m.role, text: m.text.slice(0, 1200) })).slice(-6),
       });
-      setChatHistory((prev) => [
-        ...prev,
+      setChatInput((draft) => draft.trim() === questionText ? "" : draft);
+      const nextConversation = [
+        ...chatHistory,
         { role: "student", text: questionText },
         {
           role: "tutor",
@@ -363,9 +411,11 @@ function LearnTutorContent() {
           citations: response.citations,
           sourceNote: response.sourceNote,
         },
-      ]);
+      ].slice(-6);
+      setChatHistory(nextConversation);
+      if (activeSession) saveLearningSession({ ...activeSession, conversation: nextConversation, updatedAt: new Date().toISOString() });
     } catch (err) {
-      handleRequestError(err);
+      handleRequestError(err, "chat", handleSubmitChat);
     } finally {
       inFlightRef.current = false;
       setLoading(false);
@@ -374,11 +424,7 @@ function LearnTutorContent() {
   }
 
   async function handleRunTrace() {
-    if (inFlightRef.current) return;
-    inFlightRef.current = true;
-    setAction("trace");
-    setLoading(true);
-    setError(null);
+    if (!startRequest("trace")) return;
     try {
       const trace = await runControlledTrace({
         code: traceCode,
@@ -399,7 +445,7 @@ function LearnTutorContent() {
         })),
       });
     } catch (err) {
-      handleRequestError(err);
+      handleRequestError(err, "trace", handleRunTrace);
     } finally {
       inFlightRef.current = false;
       setLoading(false);
@@ -412,7 +458,9 @@ function LearnTutorContent() {
       {view === "home" ? (
         <TutorHome
           studentName={profile?.name}
-          sessions={sessions}
+          sessionCount={sessions.length}
+          onStartSession={() => setView("setup")}
+          onViewHistory={() => setView("history")}
           recommendations={recommendations}
           studentSkills={studentSkills}
           onSelectSubject={(id) => {
@@ -422,6 +470,12 @@ function LearnTutorContent() {
           onOpenTopic={handleOpenTopic}
         />
       ) : null}
+
+      {view === "setup" && <SessionSetup initialTopic={startInSetup ? initialTopic : ""} initialSubject={startInSetup ? initialSubject : ""} onStart={handleOpenTopic} onBack={() => setView("home")} />}
+      {view === "history" && (
+        <SessionHistory sessions={sessions} records={progress.learningHistory || []} onOpen={handleOpenTopic}
+          onDelete={deleteLearningSessions} onBack={() => setView("home")} />
+      )}
 
       {view === "subject" ? (
         <SubjectExplorer
@@ -435,6 +489,10 @@ function LearnTutorContent() {
 
       {view === "workspace" ? (
         <LearningWorkspace
+          key={activeSessionId || topic}
+          language={language}
+          objective={objective}
+          onViewHistory={() => setView("history")}
           subject={subjectEntry}
           topic={topic}
           learnerLevel={learnerLevel}
@@ -447,7 +505,7 @@ function LearnTutorContent() {
           loading={loading}
           action={action}
           error={error}
-          retryCountdown={retryCountdown}
+          retryCountdowns={retryCountdowns}
           notice={notice}
           onBackToSubject={() => setView("subject")}
           onGenerateLesson={handleGenerateLesson}
@@ -486,7 +544,7 @@ export default function LearnPage() {
         </main>
       }
     >
-      <LearnTutorContent />
+      <LearnRoute />
     </Suspense>
   );
 }

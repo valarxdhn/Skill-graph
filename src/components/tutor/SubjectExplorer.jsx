@@ -52,7 +52,7 @@ export default function SubjectExplorer({
           Back to Tutor Home
         </button>
         <span className="rounded-full border border-zinc-200 px-3 py-1 text-xs font-medium dark:border-zinc-800">
-          {subject.liveRetrieval ? "Live AI + MDN Retrieval" : "Reference Only"}
+          {subject.liveRetrieval ? "Source-backed tutor" : "Reference only"}
         </span>
       </div>
 
@@ -78,9 +78,11 @@ export default function SubjectExplorer({
             <input
               value={customTopic}
               onChange={(e) => setCustomTopic(e.target.value)}
-              placeholder="Or enter any JavaScript topic (e.g. Closures, Promises, Binary Search)..."
-              className="min-h-10 min-w-64 flex-1 rounded-lg border border-zinc-300 bg-white px-3 text-sm dark:border-zinc-700 dark:bg-zinc-900"
+              placeholder="Enter a topic to look up"
+              aria-label="Enter a custom topic"
+              className="min-h-10 min-w-0 flex-1 rounded-lg border border-zinc-300 bg-white px-3 text-sm dark:border-zinc-700 dark:bg-zinc-900"
               minLength={3}
+              maxLength={120}
             />
             <button
               type="submit"

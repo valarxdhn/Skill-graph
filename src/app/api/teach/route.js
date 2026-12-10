@@ -1,4 +1,5 @@
 import { errorResponse, successResponse } from "../../../lib/apiResponse.js";
+import { checkProviderAvailability } from "../../../lib/aiClient.js";
 import { TeachingRequestSchema } from "../../../lib/schemas.js";
 import { checkRequestLimit } from "../../../lib/requestLimiter.js";
 import { failureResponse, generationFailure } from "../../../lib/teachingResponses.js";
@@ -32,11 +33,16 @@ export async function POST(request) {
   }
 
   try {
-    const { topic, subject, mode, avoidAnalogies, language, learnerLevel, knownConcepts, history } =
+    const provider = checkProviderAvailability("lesson_generation");
+    if (!provider.configured) {
+      return failureResponse(generationFailure(provider), "AI_UNAVAILABLE", "The lesson could not be generated.");
+    }
+    const { topic, subject, mode, avoidAnalogies, language, learnerLevel, knownConcepts, history, objective } =
       parsed.data;
     const { result, plan, sourceResult } = await orchestrateLesson({
       topic,
       subject,
+      objective,
       mode,
       avoidAnalogies,
       language,

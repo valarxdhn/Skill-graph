@@ -3,6 +3,7 @@ import {
   clearKnowledgeCache,
   discoverResources,
   listAdapters,
+  retrieveLearningSources,
 } from "../src/lib/knowledge/index.js";
 
 function jsonResponse(data, status = 200) {
@@ -18,6 +19,20 @@ afterEach(() => {
 });
 
 describe("external knowledge intelligence engine", () => {
+  it.each([
+    ["python", "Python data structures", "https://docs.python.org/3/tutorial/datastructures.html"],
+    ["java", "Classes and objects", "https://docs.oracle.com/javase/tutorial/java/javaOO/classes.html"],
+    ["sql", "SQL joins", "https://www.postgresql.org/docs/current/tutorial-join.html"],
+  ])("uses the approved %s documentation for teaching retrieval", async (language, topic, url) => {
+    const fetchSource = vi.fn(async () => new Response(
+      `<main><h1>${topic}</h1><p>This official documentation introduces ${topic} and includes examples that explain the related programming concepts and terminology.</p></main>`
+    ));
+    vi.stubGlobal("fetch", fetchSource);
+    const result = await retrieveLearningSources(topic, language);
+    expect(fetchSource).toHaveBeenCalledWith(url, expect.objectContaining({ redirect: "error" }));
+    expect(result.sources[0]).toMatchObject({ url, reliability: "official", freshness: "fresh" });
+  });
+
   it("registers multiple source adapters across categories", () => {
     const adapters = listAdapters();
     const ids = adapters.map((a) => a.id);

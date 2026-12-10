@@ -76,7 +76,7 @@ export default function AppShell({ children }) {
         onCloseMobile={() => setMobileOpen(false)}
       />
       <div className="flex min-w-0 flex-1 flex-col">
-        <Topbar onOpenMobile={() => setMobileOpen(true)} />
+        <Topbar mobileOpen={mobileOpen} onOpenMobile={() => setMobileOpen(true)} />
         {storageError ? (
           <div className="mx-auto w-full max-w-6xl px-4 pt-4 sm:px-6">
             <StatusMessage variant="warning">

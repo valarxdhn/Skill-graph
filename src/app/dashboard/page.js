@@ -10,6 +10,13 @@ import { ArrowRightIcon } from "../../components/common/Icons.jsx";
 import useApp from "../../hooks/useApp.js";
 import { buildDashboardViewModel } from "../../lib/dashboardViewModel.js";
 
+const GETTING_STARTED_STEPS = [
+  { href: "/profile", label: "Set up your profile", description: "Add your name to create a learner profile on this device." },
+  { href: "/careers", label: "Choose a target career", description: "Pick a role to see which skills matter for it." },
+  { href: "/skills", label: "Add your first skill", description: "Record a skill you already know so you have a starting point." },
+  { href: "/analysis", label: "Review your skill gaps", description: "See which skills to practise first and what to learn before them." },
+];
+
 export default function DashboardPage() {
   const { profile, studentSkills, progress, hydrated } = useApp();
 
@@ -22,15 +29,19 @@ export default function DashboardPage() {
   }
 
   const vm = buildDashboardViewModel({ profile, studentSkills, progress });
+  const gettingStarted = !vm.recentEvents.length && !vm.continueTopic && !vm.completedRoadmapTasks;
+  const completedSteps = [Boolean(profile.name), Boolean(vm.career), studentSkills.length > 0, false];
+  const nextStepIndex = completedSteps.indexOf(false);
+  const nextStep = GETTING_STARTED_STEPS[nextStepIndex];
 
   return (
     <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 px-4 py-8 sm:px-6">
       <PageHeader
         eyebrow="Learning overview"
-        title={`Welcome back, ${vm.studentName}`}
-        description="Here is your learning overview across AI tutoring, skill assessments, and career progress."
+        title={profile.name ? `Welcome back, ${vm.studentName}` : "Welcome to SkillGraph"}
+        description={gettingStarted ? undefined : "See your learning, assessments, and career progress in one place."}
         actions={
-          <Link
+          !gettingStarted && <Link
             href="/learn"
             className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-zinc-900 px-4 py-2 text-sm font-medium text-white hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-200"
           >
@@ -38,6 +49,29 @@ export default function DashboardPage() {
           </Link>
         }
       />
+
+      {gettingStarted && (
+        <section aria-labelledby="getting-started-title" className="grid gap-5 rounded-2xl border border-indigo-200 bg-indigo-50 p-5 sm:p-6 dark:border-indigo-800 dark:bg-indigo-950/50 lg:grid-cols-2">
+          <div>
+            <h2 id="getting-started-title" className="text-xl font-semibold">Get started</h2>
+            <p className="mt-2 max-w-md text-sm text-zinc-700 dark:text-zinc-300">{nextStep.description}</p>
+            <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
+              <Link href={nextStep.href} className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-indigo-700 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-800">
+                {nextStep.label} <ArrowRightIcon className="h-4 w-4" />
+              </Link>
+              <Link href="/explore" className="text-sm font-medium underline underline-offset-4">Browse concepts</Link>
+            </div>
+          </div>
+          <ol className="list-decimal space-y-2 pl-6 text-sm marker:tabular-nums">
+            {GETTING_STARTED_STEPS.map((step, index) => (
+              <li key={step.href} aria-current={index === nextStepIndex ? "step" : undefined} className="rounded-md px-2 py-1 aria-[current=step]:bg-white aria-[current=step]:font-semibold dark:aria-[current=step]:bg-zinc-900">
+                <span>{step.label}</span>
+                {completedSteps[index] && <span className="ml-2 text-xs text-zinc-600 dark:text-zinc-400">Done</span>}
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
 
       <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
         <StatCard

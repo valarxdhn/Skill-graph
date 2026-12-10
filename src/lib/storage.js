@@ -1,4 +1,4 @@
-import { AppStateSchema } from "./schemas.js";
+import { AppStateSchema, LearningSessionSchema } from "./schemas.js";
 
 export const APP_STORAGE_KEY = "skillgraph:v1";
 export const APP_STATE_VERSION = 1;
@@ -64,6 +64,21 @@ function validateAppState(state) {
   return result.data;
 }
 
+function recoverSavedSessions(progress) {
+  if (progress.learningSessions === undefined) return progress;
+  const records = Array.isArray(progress.learningSessions) ? progress.learningSessions : [];
+  const seen = new Set();
+  const learningSessions = [];
+  for (const record of records) {
+    const result = LearningSessionSchema.safeParse(record);
+    if (!result.success || seen.has(result.data.id)) continue;
+    seen.add(result.data.id);
+    learningSessions.push(result.data);
+    if (learningSessions.length === 20) break;
+  }
+  return { ...progress, learningSessions };
+}
+
 export function migrateAppState(savedState) {
   if (!savedState || typeof savedState !== "object" || Array.isArray(savedState)) {
     throw new AppStorageError("INVALID_APP_STATE", "Saved application data is invalid.");
@@ -75,12 +90,12 @@ export function migrateAppState(savedState) {
       ...savedState,
       profile: savedState.profile,
       studentSkills: savedState.studentSkills ?? defaults.studentSkills,
-      progress: {
+      progress: recoverSavedSessions({
         ...defaults.progress,
         ...(savedState.progress && typeof savedState.progress === "object"
           ? savedState.progress
           : {}),
-      },
+      }),
     });
   }
 
@@ -97,7 +112,7 @@ export function migrateAppState(savedState) {
       version: APP_STATE_VERSION,
       profile: { ...defaults.profile, ...legacyProfile },
       studentSkills: savedState.studentSkills ?? defaults.studentSkills,
-      progress: { ...defaults.progress, ...legacyProgress },
+      progress: recoverSavedSessions({ ...defaults.progress, ...legacyProgress }),
     });
   }
 

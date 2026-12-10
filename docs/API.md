@@ -127,8 +127,9 @@ generate short `why` and `tip` text. Unknown IDs and malformed requests are reje
 
 ### `GET /api/knowledge?topic=JavaScript%20arrays&language=javascript`
 
-Searches the MDN documentation search API and retrieves up to two relevant MDN pages. The
-route accepts a topic, not a URL; only MDN `/en-US/docs/` results are fetched. A source
+Looks up official documentation using a topic and the selected language. Supported values
+are `javascript`, `python`, `java`, and `sql`. JavaScript uses MDN search. The other
+languages use curated documentation mappings. A source
 includes its title, canonical URL, short extracted excerpt, retrieval timestamp, SHA-256
 content hash, relevance score, official-source reliability score, freshness state,
 attribution, and license metadata.
@@ -149,13 +150,14 @@ Request:
 {
   "topic": "JavaScript arrays",
   "language": "javascript",
+  "objective": "Explain how indices relate to length",
   "learnerLevel": "beginner",
   "knownConcepts": [],
   "history": []
 }
 ```
 
-The server retrieves official documentation, adjusts requested depth from validated
+The objective is optional. The server retrieves official documentation, adjusts requested depth from validated
 same-topic assessment history, and generates a new structured lesson through the configured
 Gemini, OpenAI, or Ollama provider. Lesson shape includes objectives, prerequisites,
 explanation, analogy, worked examples, demonstrations, common mistakes, exercises, a
@@ -175,6 +177,13 @@ Both teaching endpoints validate request and provider output. Missing keys, inva
 structured output, timeouts, source outages, and provider/source rate limits are explicit
 errors. Unlike resume extraction and career-roadmap text, teaching does not return a
 hardcoded lesson when AI is unavailable.
+
+### `POST /api/teach/chat`
+
+Accepts a topic, language, question, optional lesson context, and a bounded conversation.
+The server retrieves documentation for the topic and language. Returned citations must
+match its retrieved titles or URLs. Legacy client-supplied source excerpts do not enter
+the prompt.
 
 ## Dynamic lesson quizzes
 

@@ -1,23 +1,18 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import Link from "next/link";
 import skills from "../../data/skills.json" with { type: "json" };
 import { SUBJECT_SOURCE_REGISTRY } from "../../lib/knowledge/subjectCatalog.js";
 import EmptyState from "../common/EmptyState.jsx";
 import SearchInput from "../common/SearchInput.jsx";
 import { ArrowRightIcon } from "../common/Icons.jsx";
 
-function formatDate(iso) {
-  if (!iso) return "Recently";
-  const d = new Date(iso);
-  return Number.isNaN(d.getTime())
-    ? "Recently"
-    : d.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
-}
-
 export default function TutorHome({
   studentName,
-  sessions = [],
+  sessionCount = 0,
+  onStartSession,
+  onViewHistory,
   recommendations = [],
   studentSkills = [],
   onSelectSubject,
@@ -26,7 +21,6 @@ export default function TutorHome({
   const [search, setSearch] = useState("");
   const [subjectFilter, setSubjectFilter] = useState("all");
 
-  const latestSession = sessions[0] || null;
   const query = search.trim().toLocaleLowerCase();
 
   const matchingTopics = useMemo(() => {
@@ -76,8 +70,13 @@ export default function TutorHome({
             Explore subjects, study source-grounded explanations, step through visualizations, and
             practice with adaptive feedback.
           </p>
+          <Link href="/learn/curriculum" className="inline-block text-sm font-medium underline underline-offset-4">Browse the CSE curriculum</Link>
         </div>
 
+        <div className="flex flex-wrap gap-3">
+          <button type="button" onClick={onStartSession} className="min-h-11 rounded-lg bg-indigo-700 px-4 text-sm font-medium text-white">Start new learning session</button>
+          <button type="button" onClick={onViewHistory} className="min-h-11 rounded-lg border border-zinc-300 px-4 text-sm font-medium dark:border-zinc-700">Learning history ({sessionCount})</button>
+        </div>
         <div className="max-w-xl space-y-2">
           <SearchInput
             value={search}
@@ -121,45 +120,8 @@ export default function TutorHome({
         </div>
       </section>
 
-      {/* Continue Learning + Recommended For You */}
-      <section className="grid gap-6 lg:grid-cols-12">
-        <div className="space-y-4 rounded-xl border border-zinc-200 bg-white p-6 dark:border-zinc-800 dark:bg-zinc-950 lg:col-span-5">
-          <h2 className="text-base font-semibold">Continue Learning</h2>
-          {latestSession ? (
-            <div className="space-y-4">
-              <div className="rounded-lg border border-zinc-200 bg-zinc-50 p-4 dark:border-zinc-800 dark:bg-zinc-900">
-                <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
-                  {latestSession.subject} · {latestSession.level}
-                </p>
-                <p className="mt-1 text-lg font-semibold">{latestSession.title}</p>
-                <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
-                  Last studied: {formatDate(latestSession.updatedAt)}
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() =>
-                  onOpenTopic({
-                    topic: latestSession.topic,
-                    subjectId: latestSession.subject,
-                    level: latestSession.level,
-                    session: latestSession,
-                  })
-                }
-                className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-zinc-900 px-4 py-2 text-sm font-medium text-white hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-200"
-              >
-                Continue Learning <ArrowRightIcon className="h-4 w-4" />
-              </button>
-            </div>
-          ) : (
-            <EmptyState
-              title="No sessions yet"
-              description="Pick a subject below or search a concept to start your first guided lesson."
-            />
-          )}
-        </div>
-
-        <div className="space-y-4 rounded-xl border border-zinc-200 bg-white p-6 dark:border-zinc-800 dark:bg-zinc-950 lg:col-span-7">
+      <section>
+        <div className="space-y-4 rounded-xl border border-zinc-200 bg-white p-6 dark:border-zinc-800 dark:bg-zinc-950 ">
           <h2 className="text-base font-semibold">Recommended For You</h2>
           {recommendations.length > 0 ? (
             <ul className="space-y-3">
@@ -197,7 +159,7 @@ export default function TutorHome({
           <div>
             <h2 className="text-lg font-semibold">Explore Subjects</h2>
             <p className="text-xs text-zinc-600 dark:text-zinc-400">
-              Subjects with live MDN JavaScript retrieval are active; others show verified references or availability status.
+              Active subjects can look up official documentation. Source coverage varies by topic.
             </p>
           </div>
           <div className="flex gap-2">
@@ -234,7 +196,7 @@ export default function TutorHome({
                     <h3 className="text-base font-semibold">{sub.subject}</h3>
                     <span className="shrink-0 rounded-full border border-zinc-200 px-2 py-0.5 text-[10px] font-medium text-zinc-600 dark:border-zinc-800 dark:text-zinc-400">
                       {sub.liveRetrieval
-                        ? "Live AI + MDN"
+                        ? "Source-backed tutor"
                         : sub.sources.length > 0
                           ? "Reference Links"
                           : "Not yet available"}
@@ -247,7 +209,7 @@ export default function TutorHome({
                     {sub.topicCount > 0
                       ? `${sub.topicCount} catalogued topics · ${sub.verifiedCount} verified`
                       : sub.liveRetrieval
-                        ? "Open-topic JavaScript learning"
+                        ? "Enter a topic to search official sources"
                         : "Curriculum topics not yet available"}
                   </p>
                 </div>

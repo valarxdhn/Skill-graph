@@ -97,11 +97,13 @@ export const ImprovementEventSchema = z.object({
 });
 
 export const LearningLevelSchema = z.enum(LEVELS);
+export const TutorLanguageSchema = z.enum(["javascript", "python", "java", "sql"]);
 
 export const LearningHistoryRecordSchema = z
   .object({
     topic: z.string().trim().min(3).max(120),
-    language: z.literal("javascript"),
+    language: TutorLanguageSchema,
+    sessionId: z.string().min(1).max(80).optional(),
     level: LearningLevelSchema,
     masteryScore: z.number().int().min(0).max(100),
     misconceptions: z.array(z.string().trim().min(1).max(120)).max(5),
@@ -289,7 +291,7 @@ export const GeneratedQuizSchema = z
 export const DynamicQuizRequestSchema = z
   .object({
     topic: z.string().trim().min(3).max(120),
-    language: z.literal("javascript"),
+    language: TutorLanguageSchema,
     difficulty: LearningLevelSchema,
     lesson: GeneratedLessonSchema,
   })
@@ -354,6 +356,7 @@ export const RetrievedSourceSchema = z
 export const SourceChatRequestSchema = z
   .object({
     topic: z.string().trim().min(3).max(120),
+    language: TutorLanguageSchema.default("javascript"),
     subject: z.string().trim().max(80).optional(),
     question: z.string().trim().min(2).max(1000),
     lessonTitle: z.string().trim().max(120).optional(),
@@ -396,6 +399,19 @@ export const LearningSessionSchema = z
     topic: z.string().min(1).max(120),
     title: z.string().min(1).max(140),
     level: LearningLevelSchema,
+    language: TutorLanguageSchema.optional(),
+    objective: z.string().trim().min(3).max(240).optional(),
+    lesson: GeneratedLessonSchema.optional(),
+    references: z.array(RetrievedSourceSchema.omit({ excerpt: true }).extend({
+      url: z.url({ protocol: /^https$/ }).max(1000),
+    })).max(4).optional(),
+    conversation: z.array(z.object({
+      role: z.enum(["student", "tutor"]),
+      text: z.string().max(2000),
+      groundedInSources: z.boolean().optional(),
+      citations: z.array(z.string().max(240)).max(5).optional(),
+      sourceNote: z.string().max(300).optional(),
+    })).max(6).optional(),
     bookmarked: z.boolean().default(false),
     usedAnalogies: z.array(z.string().max(120)).max(8).default([]),
     savedExplanations: z.array(z.string().max(600)).max(5).default([]),
@@ -431,7 +447,8 @@ export const TeachingRequestSchema = z
     subject: z.string().trim().min(2).max(80).optional(),
     mode: TeachingModeSchema.optional(),
     avoidAnalogies: z.array(z.string().max(120)).max(5).optional(),
-    language: z.literal("javascript"),
+    language: TutorLanguageSchema,
+    objective: z.string().trim().min(3).max(240).optional(),
     learnerLevel: LearningLevelSchema,
     knownConcepts: z.array(z.string().trim().min(1).max(80)).max(12),
     history: z.array(LearningHistoryRecordSchema).max(5),
@@ -441,7 +458,7 @@ export const TeachingRequestSchema = z
 export const TeachingFeedbackRequestSchema = z
   .object({
     topic: z.string().trim().min(3).max(120),
-    language: z.literal("javascript"),
+    language: TutorLanguageSchema,
     learnerLevel: LearningLevelSchema,
     answer: z.string().trim().min(3).max(2000),
     question: z.string().trim().min(10).max(400),

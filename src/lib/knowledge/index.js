@@ -29,8 +29,8 @@ export {
   registerAdapter,
 };
 
-const CORE_LANGUAGES = new Set(["javascript"]);
-const EXTENDED_LANGUAGES = new Set(["javascript", "python", "nodejs", "java", "cpp", "web"]);
+const CORE_LANGUAGES = new Set(["javascript", "python", "java", "sql"]);
+const EXTENDED_LANGUAGES = new Set([...CORE_LANGUAGES, "nodejs", "cpp", "web"]);
 
 export async function retrieveLearningSources(
   topic,

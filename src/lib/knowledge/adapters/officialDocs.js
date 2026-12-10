@@ -19,6 +19,8 @@ const LANGUAGE_DOC_TARGETS = {
       sorting: "functions.html",
       "binary search": "bisect.html",
       collections: "collections.html",
+      "control flow": "../tutorial/controlflow.html",
+      "data structures": "../tutorial/datastructures.html",
     },
   },
   nodejs: {
@@ -42,10 +44,29 @@ const LANGUAGE_DOC_TARGETS = {
     attribution: "Oracle and/or its affiliates",
     license: "Oracle Documentation License",
     slugs: {
+      "primitive types": "/javase/tutorial/java/nutsandbolts/datatypes.html",
+      "control flow": "/javase/tutorial/java/nutsandbolts/flow.html",
+      "java fundamentals": "/javase/tutorial/java/nutsandbolts/index.html",
+      "classes and objects": "/javase/tutorial/java/javaOO/classes.html",
+      "object-oriented": "/javase/tutorial/java/javaOO/classes.html",
+      inheritance: "/javase/tutorial/java/IandI/subclasses.html",
       arrays: "Arrays.html",
       list: "List.html",
       hashmap: "HashMap.html",
       collections: "Collections.html",
+    },
+  },
+  sql: {
+    name: "PostgreSQL Documentation",
+    origin: "https://www.postgresql.org",
+    basePath: "/docs/current/",
+    attribution: "PostgreSQL Global Development Group",
+    license: "PostgreSQL License",
+    slugs: {
+      join: "tutorial-join.html",
+      transaction: "tutorial-transactions.html",
+      select: "tutorial-select.html",
+      sql: "tutorial-sql.html",
     },
   },
 };
@@ -58,7 +79,7 @@ function resolveTarget(topic, language) {
     if (lower.includes(keyword)) {
       return {
         ...config,
-        url: `${config.origin}${config.basePath}${slug}`,
+        url: new URL(slug, `${config.origin}${config.basePath}`).href,
         matchedKeyword: keyword,
       };
     }
@@ -70,7 +91,7 @@ export const officialDocsAdapter = {
   id: "official-docs",
   name: "Official Language Documentation",
   category: "official-docs",
-  languages: ["python", "nodejs", "java"],
+  languages: ["python", "nodejs", "java", "sql"],
   reliability: "official",
   reliabilityScore: 0.94,
 

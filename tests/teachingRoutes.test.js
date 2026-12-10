@@ -1,11 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
+  checkProviderAvailability: vi.fn(),
   generateJSON: vi.fn(),
   retrieveLearningSources: vi.fn(),
 }));
 
 vi.mock("../src/lib/aiClient.js", () => ({
+  checkProviderAvailability: mocks.checkProviderAvailability,
   generateJSON: mocks.generateJSON,
 }));
 
@@ -70,6 +72,7 @@ async function bodyOf(response) {
 }
 
 beforeEach(() => {
+  mocks.checkProviderAvailability.mockReset().mockReturnValue({ configured: true });
   mocks.generateJSON.mockReset();
   mocks.retrieveLearningSources.mockReset();
   mocks.retrieveLearningSources.mockResolvedValue({ sources: [source], cache: "miss" });
@@ -127,13 +130,31 @@ describe("dynamic teaching routes", () => {
       contentOrigin: "ai-generated-from-retrieved-sources",
     });
     expect(mocks.generateJSON.mock.calls[0][0].prompt).toContain(source.url);
+    expect(mocks.generateJSON.mock.calls[0][0].cacheResponse).toBe(false);
+  });
+
+  it("reports missing provider configuration before requesting sources", async () => {
+    mocks.checkProviderAvailability.mockReturnValue({ configured: false, reason: "no-key" });
+    const response = await postTeach(
+      request("http://localhost/api/teach", {
+        topic: "JavaScript arrays",
+        language: "javascript",
+        learnerLevel: "beginner",
+        knownConcepts: [],
+        history: [],
+      })
+    );
+    expect(response.status).toBe(503);
+    expect(await bodyOf(response)).toMatchObject({ error: { code: "AI_NOT_CONFIGURED" }, data: null });
+    expect(mocks.retrieveLearningSources).not.toHaveBeenCalled();
+    expect(mocks.generateJSON).not.toHaveBeenCalled();
   });
 
   it("does not substitute a predefined lesson when the provider is unavailable", async () => {
     mocks.generateJSON.mockResolvedValue({
       data: null,
       usedFallback: true,
-      reason: "no-key",
+      reason: "AI_PROVIDER_UNAVAILABLE",
     });
     const response = await postTeach(
       request("http://localhost/api/teach", {
@@ -149,7 +170,7 @@ describe("dynamic teaching routes", () => {
     expect(response.status).toBe(503);
     expect(body).toMatchObject({
       success: false,
-      error: { code: "AI_NOT_CONFIGURED" },
+      error: { code: "AI_PROVIDER_UNAVAILABLE" },
     });
     expect(body.data).toBeNull();
   });

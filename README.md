@@ -4,7 +4,7 @@
 
 SkillGraph is evolving into an interactive, visual Computer Science and Engineering learning platform for first-year through final-year students. Its retained student workflow lets users manage a profile and skills, take assessments, compare demonstrated knowledge with career requirements, and receive prerequisite-aware priorities. The long-term platform will organize subjects, concepts, explanations, visualizations, practice, and verified learning references.
 
-> **Status:** Existing profile, skill-gap, assessment, AI-resume, roadmap, and dashboard workflows remain available. An initial dynamic AI-teaching slice is implemented at `/learn`; it retrieves official MDN documentation and generates validated lessons and feedback at request time. Current source coverage is JavaScript/MDN only. See [`docs/AI_TEACHING_ARCHITECTURE.md`](docs/AI_TEACHING_ARCHITECTURE.md) and [`docs/PROGRESS.md`](docs/PROGRESS.md).
+> **Status:** The tutor at `/learn` generates validated lessons and feedback using official documentation and a configured AI provider. Students can start a new session, reopen a saved lesson, or browse reviewed VTU course metadata at `/learn/curriculum`. See the [CSE platform phase report](docs/CSE_PLATFORM_PHASES.md) for coverage and verification.
 
 ---
 
@@ -65,13 +65,15 @@ The existing student workflow includes profile and skill management, career sele
 | Persistence | Versioned browser `localStorage` behind `src/lib/storage.js` |
 | State | React Context API (`src/context/AppContext.jsx`) |
 | AI | Server-only Gemini, OpenAI, or Ollama adapter; dynamic teaching requires a configured provider |
-| Knowledge sources | Allowlisted MDN Web Docs search and documentation pages for the initial JavaScript slice |
+| Knowledge sources | MDN search for JavaScript and curated official documentation mappings for Python, Java, and PostgreSQL |
 | Validation | Zod schemas plus JSDoc types |
 | Quality | ESLint, unit tests, data validation script |
 
 No database, authentication, state library, or UI component library is used in the MVP. These are documented in [`docs/FUTURE_WORK.md`](docs/FUTURE_WORK.md).
 
 ## Getting started
+
+Open **AI Tutor** to start a fresh session or explicitly resume one from **Learning history**. **Browse the CSE curriculum** opens the VTU 2025 course list. JavaScript, Python, Java, and SQL documentation retrieval is supported for selected topics. The [phase report](docs/CSE_PLATFORM_PHASES.md) records coverage, test evidence, and remaining gaps.
 
 ```bash
 # 1. Install dependencies
@@ -94,7 +96,7 @@ Use the primary navigation to visit:
 - **My Skills** — search by skill name or alias, filter the existing catalogue, and add, rate, update, or remove skills.
 - **Careers** — review the three seeded career requirement lists and choose a target.
 - **Skill Gap** — view deterministic readiness, requirement classifications, and prerequisite-based priorities.
-- **Learn** — search MDN Web Docs, generate a source-attributed lesson, answer a question before receiving teacher feedback, and continue at an adaptive depth.
+- **Learn** — start or reopen a session, retrieve official sources, generate a source-attributed lesson, and practise with adaptive feedback.
 
 Profiles and skill records are stored in this browser through the existing versioned `localStorage` layer. Self-ratings are not assessment results. Career weights are unreviewed assumptions and are not an industry-certified measure.
 
@@ -175,7 +177,7 @@ docs/             Requirements, decisions, architecture, API contracts, progress
 - **Deterministic logic** handles assessment scoring, prerequisite ordering, source URL allowlists, relevance thresholds, schemas, and mastery progression thresholds.
 - **AI teaching** is generated from retrieved source excerpts at request time. Lesson feedback is provider-estimated and formative; generated teaching is not a fixed lesson catalogue.
 - **Visualizations** are strict structured instructions rendered by React. Current frames are explicitly illustrative; generated code is never executed.
-- **External retrieval** is restricted to official MDN Web Docs pages, source excerpts are attributed, relevance-ranked, hashed, freshness-tracked, and cached in a bounded in-process cache.
+- **External tutor retrieval** uses approved documentation origins and paths. Source excerpts carry attribution, relevance scores, hashes, and freshness metadata. The bounded cache stores retrieved sources.
 
 ## Scoring model
 
@@ -201,7 +203,7 @@ Credentials remain server-side and every provider response is schema-validated. 
 - `localStorage` is per browser and device; there is no account sync in the MVP.
 - Browser `localStorage` is not encrypted and must not contain secrets or sensitive personal information.
 - Career skill weights are documented assumptions pending job-posting analysis.
-- The initial learning connector supports JavaScript topics from MDN only; absence of relevant source material is reported rather than filled with invented citations.
+- Official documentation coverage varies by topic. The tutor reports when suitable sources are unavailable.
 - The first visualization frames are AI-generated illustrations, not actual execution traces. No arbitrary code is run.
 - In-memory caches and rate limits are per-process and are not globally effective on serverless deployments.
 - "Coverage of Required Skills Verified" is not a claim of job readiness.

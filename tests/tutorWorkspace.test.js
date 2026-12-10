@@ -8,16 +8,21 @@ import {
 
 const mocks = vi.hoisted(() => ({
   generateJSON: vi.fn(),
+  retrieveLearningSources: vi.fn(),
 }));
 
 vi.mock("../src/lib/aiClient.js", () => ({
   generateJSON: mocks.generateJSON,
+}));
+vi.mock("../src/lib/knowledgeSources.js", () => ({
+  retrieveLearningSources: mocks.retrieveLearningSources,
 }));
 
 import { POST as chatPost } from "../src/app/api/teach/chat/route.js";
 
 afterEach(() => {
   mocks.generateJSON.mockReset();
+  mocks.retrieveLearningSources.mockReset();
 });
 
 describe("AI Tutor workspace features", () => {
@@ -60,12 +65,15 @@ describe("AI Tutor workspace features", () => {
   });
 
   it("answers follow-up questions with source attribution via POST /api/teach/chat", async () => {
+    mocks.retrieveLearningSources.mockResolvedValue({
+      sources: [{ title: "MDN Array", url: "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array", excerpt: "JavaScript arrays are zero-indexed." }],
+    });
     mocks.generateJSON.mockResolvedValue({
       usedFallback: false,
       data: {
         answer: "Arrays in JavaScript are zero-indexed, so the first element is at index 0.",
         groundedInSources: true,
-        citations: ["MDN Array"],
+        citations: ["MDN Array", "Nonexistent book"],
         sourceNote: "Grounded in retrieved MDN Web Docs.",
       },
     });
@@ -80,9 +88,9 @@ describe("AI Tutor workspace features", () => {
           question: "Why does indexing start at zero?",
           sources: [
             {
-              title: "MDN Array",
-              url: "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array",
-              excerpt: "JavaScript arrays are zero-indexed.",
+              title: "Unverified supplied source",
+              url: "https://example.com",
+              excerpt: "Unverified student input.",
             },
           ],
         }),
@@ -92,7 +100,9 @@ describe("AI Tutor workspace features", () => {
     expect(res.status).toBe(200);
     const json = await res.json();
     expect(json.data.groundedInSources).toBe(true);
-    expect(json.data.citations).toContain("MDN Array");
+    expect(json.data.citations).toEqual(["MDN Array"]);
+    expect(mocks.retrieveLearningSources).toHaveBeenCalledWith("JavaScript arrays", "javascript");
+    expect(mocks.generateJSON.mock.calls[0][0].prompt).not.toContain("Unverified student input");
   });
 
   it("generates deterministic binary search and bubble sort visualization frames", () => {

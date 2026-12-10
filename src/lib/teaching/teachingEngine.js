@@ -5,11 +5,13 @@ import { buildTeachingContext } from "./teachingContext.js";
 import { planLesson } from "./teachingPlanner.js";
 import { decideAdvancement, evaluateDeterministicChecks } from "./responseEvaluator.js";
 
-function buildLessonPrompt(context, plan, sources, { mode = null, avoidAnalogies = [] } = {}) {
+function buildLessonPrompt(context, plan, sources, { mode = null, avoidAnalogies = [], objective = null, subject = null } = {}) {
   return JSON.stringify({
     task: "Create an original, progressive programming lesson grounded in the supplied official documentation excerpts.",
     learner: {
       topic: context.topic,
+      subject,
+      objective,
       language: context.language,
       effectiveLevel: plan.effectiveLevel,
       requestedMode: mode || plan.strategy.id,
@@ -73,6 +75,7 @@ function buildLessonPrompt(context, plan, sources, { mode = null, avoidAnalogies
 
 export async function orchestrateLesson({
   topic,
+  objective = null,
   subject = null,
   mode = null,
   avoidAnalogies = [],
@@ -109,20 +112,9 @@ export async function orchestrateLesson({
   const result = await generateJSON({
     task: "lesson_generation",
     system,
-    prompt: buildLessonPrompt(context, plan, sourceResult.sources, { mode, avoidAnalogies }),
+    prompt: buildLessonPrompt(context, plan, sourceResult.sources, { mode, avoidAnalogies, objective, subject }),
     schema: GeneratedLessonSchema,
-    cacheKey: JSON.stringify({
-      topic,
-      subject,
-      mode,
-      avoidAnalogies,
-      language,
-      level: plan.effectiveLevel,
-      strategy: plan.strategy.id,
-      knownConcepts,
-      history: context.topicHistory,
-      sources: sourceResult.sources.map((source) => source.contentHash),
-    }),
+    cacheResponse: false,
   });
 
   return {

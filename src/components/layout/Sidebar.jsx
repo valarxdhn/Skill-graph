@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect, useRef } from "react";
 import {
   BarChartIcon,
   BookOpenIcon,
@@ -64,12 +65,13 @@ function SidebarNavContent({ collapsed, onNavigate }) {
               const Icon = item.icon;
               const active =
                 pathname === item.href ||
+                (item.href === "/learn" && pathname.startsWith("/learn/")) ||
                 (item.href === "/skills" && pathname.startsWith("/assessment/"));
               return (
                 <li key={item.href}>
                   <Link
                     href={item.href}
-                    onClick={onNavigate}
+                    onNavigate={onNavigate}
                     aria-current={active ? "page" : undefined}
                     title={collapsed ? item.label : undefined}
                     className={`flex min-h-10 items-center gap-3 rounded-lg px-2.5 py-2 text-sm font-medium transition-colors ${
@@ -92,6 +94,26 @@ function SidebarNavContent({ collapsed, onNavigate }) {
 }
 
 export default function Sidebar({ collapsed, onToggleCollapse, mobileOpen, onCloseMobile }) {
+  const drawerRef = useRef(null);
+
+  useEffect(() => {
+    if (!mobileOpen) return;
+
+    const drawer = drawerRef.current;
+    const desktop = window.matchMedia("(min-width: 64rem)");
+    if (desktop.matches) return;
+
+    drawer.showModal();
+    function closeOnDesktop(event) {
+      if (event.matches) drawer.close();
+    }
+    desktop.addEventListener("change", closeOnDesktop);
+    return () => {
+      desktop.removeEventListener("change", closeOnDesktop);
+      if (drawer.open) drawer.close();
+    };
+  }, [mobileOpen]);
+
   return (
     <>
       <aside
@@ -100,7 +122,7 @@ export default function Sidebar({ collapsed, onToggleCollapse, mobileOpen, onClo
         }`}
       >
         <div className="flex h-16 items-center justify-between border-b border-zinc-200 px-3 dark:border-zinc-800">
-          <Link href="/" className="flex items-center gap-2.5 overflow-hidden px-1">
+          <Link href="/" aria-label="SkillGraph home" className="flex items-center gap-2.5 overflow-hidden px-1">
             <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900">
               <SkillGraphLogo className="h-4 w-4" />
             </span>
@@ -125,12 +147,21 @@ export default function Sidebar({ collapsed, onToggleCollapse, mobileOpen, onClo
         <SidebarNavContent collapsed={collapsed} />
       </aside>
 
-      {mobileOpen ? (
-        <div className="fixed inset-0 z-50 flex lg:hidden" role="dialog" aria-modal="true" aria-label="Mobile navigation">
-          <div className="fixed inset-0 bg-zinc-950/40" onClick={onCloseMobile} />
-          <div className="relative flex w-72 max-w-[85vw] flex-col border-r border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-950">
+        <dialog
+          ref={drawerRef}
+          id="mobile-navigation"
+          aria-label="Mobile navigation"
+          onClose={(event) => {
+            if (!event.currentTarget.open) onCloseMobile();
+          }}
+          onClick={(event) => {
+            if (event.target === event.currentTarget) event.currentTarget.close();
+          }}
+          className="fixed inset-0 m-0 h-dvh max-h-none w-72 max-w-[85vw] bg-white p-0 text-zinc-900 backdrop:bg-zinc-950/40 dark:bg-zinc-950 dark:text-zinc-100"
+        >
+          <div className="flex h-full flex-col border-r border-zinc-200 dark:border-zinc-800">
             <div className="flex h-16 items-center justify-between border-b border-zinc-200 px-4 dark:border-zinc-800">
-              <Link href="/" onClick={onCloseMobile} className="flex items-center gap-2.5">
+              <Link href="/" onNavigate={() => drawerRef.current.close()} className="flex items-center gap-2.5">
                 <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900">
                   <SkillGraphLogo className="h-4 w-4" />
                 </span>
@@ -141,17 +172,17 @@ export default function Sidebar({ collapsed, onToggleCollapse, mobileOpen, onClo
               </Link>
               <button
                 type="button"
-                onClick={onCloseMobile}
+                onClick={() => drawerRef.current.close()}
                 aria-label="Close navigation menu"
+                autoFocus
                 className="rounded-md p-1.5 text-zinc-500 hover:bg-zinc-100 dark:text-zinc-400 dark:hover:bg-zinc-900"
               >
                 <XIcon className="h-5 w-5" />
               </button>
             </div>
-            <SidebarNavContent collapsed={false} onNavigate={onCloseMobile} />
+            <SidebarNavContent collapsed={false} onNavigate={() => drawerRef.current.close()} />
           </div>
-        </div>
-      ) : null}
+        </dialog>
     </>
   );
 }

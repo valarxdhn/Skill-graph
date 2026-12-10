@@ -57,7 +57,7 @@ export const SUBJECT_SOURCE_REGISTRY = [
     subject: "Python Programming",
     description: "Python syntax, standard library data structures, functions, and problem solving.",
     skillCategories: [],
-    liveRetrieval: false,
+    liveRetrieval: true,
     defaultLanguage: "python",
     sources: [
       {
@@ -89,7 +89,7 @@ export const SUBJECT_SOURCE_REGISTRY = [
     subject: "Java Programming",
     description: "Java language basics, collections framework, and object-oriented design.",
     skillCategories: [],
-    liveRetrieval: false,
+    liveRetrieval: true,
     defaultLanguage: "java",
     sources: [
       {
@@ -110,8 +110,8 @@ export const SUBJECT_SOURCE_REGISTRY = [
     subject: "Database Management Systems",
     description: "Relational modeling, SQL querying, indexing, and transaction fundamentals.",
     skillCategories: ["database"],
-    liveRetrieval: false,
-    defaultLanguage: "javascript",
+    liveRetrieval: true,
+    defaultLanguage: "sql",
     sources: [
       {
         sourceId: "postgresql-docs",

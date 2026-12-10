@@ -1,6 +1,16 @@
 import { MAX_RESPONSE_BYTES } from "./contentExtractor.js";
 import { waitForHostSlot } from "./sourceCache.js";
 
+const SOURCE_PATHS = new Map([
+  ["https://developer.mozilla.org", ["/api/v1/search", "/en-US/docs/"]],
+  ["https://docs.python.org", ["/3/"]],
+  ["https://docs.oracle.com", ["/en/java/javase/21/docs/api/", "/javase/tutorial/"]],
+  ["https://nodejs.org", ["/api/"]],
+  ["https://www.postgresql.org", ["/docs/current/"]],
+  ["https://api.github.com", ["/search/repositories", "/repos/"]],
+  ["https://en.wikipedia.org", ["/api/rest_v1/page/summary/"]],
+]);
+
 export class KnowledgeSourceError extends Error {
   constructor(code, message, { status = 502, retryAfterSeconds = null } = {}) {
     super(message);
@@ -57,6 +67,11 @@ export function getRetryAfterSeconds(response) {
 
 export async function fetchAllowlisted(url, { timeoutMs = 10000, headers = {} } = {}) {
   const target = new URL(url);
+  const paths = SOURCE_PATHS.get(target.origin) || [];
+  if (target.username || target.password || !paths.some((path) => path.endsWith("/")
+    ? target.pathname.startsWith(path) : target.pathname === path)) {
+    throw new KnowledgeSourceError("SOURCE_NOT_ALLOWED", "The documentation address is outside the supported sources.");
+  }
   await waitForHostSlot(target.host);
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), timeoutMs);
@@ -68,6 +83,7 @@ export async function fetchAllowlisted(url, { timeoutMs = 10000, headers = {} } 
         ...headers,
       },
       signal: controller.signal,
+      redirect: "error",
     });
     if (response.status === 429) {
       throw new KnowledgeSourceError(

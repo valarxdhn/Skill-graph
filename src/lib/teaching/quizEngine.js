@@ -91,12 +91,7 @@ export async function generateDynamicQuiz({ topic, language = "javascript", diff
     system,
     prompt,
     schema: GeneratedQuizSchema,
-    cacheKey: JSON.stringify({
-      topic,
-      language,
-      difficulty,
-      lessonTitle: lesson.title,
-    }),
+    cacheResponse: false,
   });
 
   if (result.usedFallback) {

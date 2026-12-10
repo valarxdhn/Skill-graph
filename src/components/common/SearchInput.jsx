@@ -8,6 +8,7 @@ export default function SearchInput({
   placeholder = "Search...",
   ariaLabel = "Search",
   className = "",
+  autoFocus = false,
 }) {
   return (
     <div className={`relative flex items-center ${className}`}>
@@ -18,6 +19,7 @@ export default function SearchInput({
         onChange={onChange}
         placeholder={placeholder}
         aria-label={ariaLabel}
+        autoFocus={autoFocus}
         className="min-h-10 w-full rounded-lg border border-zinc-300 bg-white pl-9 pr-3 text-sm text-zinc-900 placeholder:text-zinc-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-700 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100"
       />
     </div>

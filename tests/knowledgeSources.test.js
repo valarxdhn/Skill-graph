@@ -74,7 +74,7 @@ describe("external knowledge retrieval", () => {
   });
 
   it("rejects unsupported language and exposes upstream rate limits", async () => {
-    await expect(retrieveLearningSources("arrays", "python")).rejects.toMatchObject({
+    await expect(retrieveLearningSources("arrays", "swift")).rejects.toMatchObject({
       code: "LANGUAGE_NOT_SUPPORTED",
     });
     vi.stubGlobal(
